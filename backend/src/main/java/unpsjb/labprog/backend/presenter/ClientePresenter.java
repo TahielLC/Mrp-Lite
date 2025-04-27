@@ -51,10 +51,11 @@ public class ClientePresenter {
         return ResponseEntity.ok(mensaje);
     }
     // public ResponseEntity<Object> create(@RequestBody Cliente aCliente) {
-    //     if (aCliente.getCuit() != 0 || aCliente.getRazonSocial() == null || aCliente.getRazonSocial().isBlank()) {
-    //         return Response.ok(aCliente, "CUIT y razón social son obligatorios");
-    //     }
-    //     return Response.ok(service.save(aCliente));
+    // if (aCliente.getCuit() != 0 || aCliente.getRazonSocial() == null ||
+    // aCliente.getRazonSocial().isBlank()) {
+    // return Response.ok(aCliente, "CUIT y razón social son obligatorios");
+    // }
+    // return Response.ok(service.save(aCliente));
     // }
 
     @RequestMapping("/{cuit}")

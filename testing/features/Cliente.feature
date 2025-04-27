@@ -4,7 +4,7 @@ Característica: gestión de clientes
   Esquema del escenario: Nuevo cliente que encargan pedidos de fabricación de productos
     Dado que se ingresa el cliente con "<razonSocial>", <cuit>
     Cuando presiono el botón de guardar
-    Entonces se espera el siguiente <status> con la "<respuesta>"
+    Entonces se espera el siguiente <status> con la cosa "<respuesta>"
 
     Ejemplos:
       | razonSocial                | cuit       | status | respuesta                                                                |

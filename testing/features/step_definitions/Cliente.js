@@ -29,7 +29,7 @@ When("presiono el botón de guardar", function () {
 });
 
 Then(
-  "se espera el siguiente {int} con la {string}",
+  "se espera el siguiente {int} con la cosa {string}",
   function (expectedStatus, expectedMessage) {
     assert.strictEqual(
       apiResponse.status,
