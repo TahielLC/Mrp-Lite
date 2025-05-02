@@ -2,26 +2,33 @@ const assert = require("assert");
 const { Given, When, Then } = require("cucumber");
 const request = require("sync-request");
 
-let currentEquipo = {};
-let apiResponse = {};
-
 Given("que se ingresa el tipo de equipo con {string}", function (nombre) {
-  currentEquipo = { nombre };
+  this.nombre = nombre;
 });
 When("presiono el botón de guardar de tipo equipo", function () {
   try {
-    const res = request("POST", "http://mrpbackend:8080/tipoEquipo", {
-      json: currentEquipo,
-    });
-    console.log("Status de respuesta:", res.statusCode);
-    console.log("Body de respuesta:", res.getBody("utf8"));
-
-    apiResponse = {
-      status: res.statusCode,
-      data: res.getBody("utf8"),
+    const newTipoEquipo = {
+      nombre: this.nombre,
     };
+
+    //console.log("Enviando cliente:", JSON.stringify(newCliente));
+
+    const postResponse = request("POST", "http://mrpbackend:8080/tipoEquipo", {
+      json: newTipoEquipo,
+    });
+
+    this.response = {
+      status: postResponse.statusCode,
+      message: postResponse.getBody("utf8"),
+    };
+
+    console.log(
+      "Respuesta recibida:",
+      this.response.status,
+      this.response.message
+    );
   } catch (error) {
-    console.error("Error en request:", error);
+    console.error("Error al guardar TipoEquipo:", error);
     throw error;
   }
 });
@@ -29,15 +36,9 @@ When("presiono el botón de guardar de tipo equipo", function () {
 Then(
   "se espera el siguiente {int} con la {string}",
   function (expectedStatus, expectedMessage) {
-    assert.strictEqual(
-      apiResponse.status,
-      expectedStatus,
-      `Esperaba status ${expectedStatus} pero recibí ${apiResponse.status}`
-    );
-    assert.strictEqual(
-      apiResponse.data,
-      expectedMessage,
-      `Esperaba mensaje "${expectedMessage}" pero recibí "${apiResponse.data}"`
-    );
+    assert.strictEqual(this.response.status, expectedStatus);
+
+    const parsedResponse = JSON.parse(this.response.message);
+    assert.strictEqual(parsedResponse.message, expectedMessage);
   }
 );

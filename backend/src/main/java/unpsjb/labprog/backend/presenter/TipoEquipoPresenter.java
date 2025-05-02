@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import unpsjb.labprog.backend.Response;
 import unpsjb.labprog.backend.business.TipoEquipoService;
-
 import unpsjb.labprog.backend.model.TipoEquipo;
 
 @RestController
@@ -36,9 +35,28 @@ public class TipoEquipoPresenter {
         return Response.ok(service.search(term));
     }
 
-    @RequestMapping(method = RequestMethod.POST)
-    public ResponseEntity<String> guardarTipoEquipo(@RequestBody TipoEquipo tipoEquipo) {
-        String mensaje = String.format("Tipo de equipo %s registrado correctamente", tipoEquipo.getNombre());
-        return ResponseEntity.ok(mensaje);
+    @RequestMapping(value = "/nombre/{nombre}", method = RequestMethod.GET)
+    public ResponseEntity<Object> findByCode(@PathVariable("nombre") String nombre) {
+        TipoEquipo aTipoEquipoOrNull = service.findByName(nombre);
+        return (aTipoEquipoOrNull != null) ? Response.ok(aTipoEquipoOrNull)
+                : Response.notFound("Tipo equipo con  " + nombre + " no encontrada");
     }
+
+    @RequestMapping(method = RequestMethod.POST)
+    public ResponseEntity<Object> create(@RequestBody TipoEquipo aTipoEquipo) {
+        if (aTipoEquipo.getId() != 0) {
+            return Response.error(aTipoEquipo,
+                    "Está intentando crear un Tipo de Equipo, éste no puede tener un id indefinido.");
+        }
+        return Response.ok(service.save(aTipoEquipo),
+                "Tipo de equipo " + aTipoEquipo.getNombre() + " registrado correctamente");
+    }
+
+    @RequestMapping(value = "/id/{id}", method = RequestMethod.GET)
+    public ResponseEntity<Object> findById(@PathVariable("id") Integer id) {
+        TipoEquipo aTipoEquipoOrNull = service.findById(id);
+        return (aTipoEquipoOrNull != null) ? Response.ok(aTipoEquipoOrNull)
+                : Response.notFound("Obra id " + id + " no encontrada");
+    }
+
 }

@@ -36,4 +36,12 @@ public class TipoEquipoService {
         return repository.save(e);
     }
 
+    public TipoEquipo findByName(String nombre) {
+        return repository.findByName(nombre).orElse(null);
+    }
+
+    public TipoEquipo findById(Integer id) {
+        return repository.findById(id).orElse(null);
+    }
+
 }

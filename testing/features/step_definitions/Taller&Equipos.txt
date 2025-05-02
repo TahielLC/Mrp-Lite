@@ -1,0 +1,108 @@
+const assert = require("assert");
+const { Given, When, Then } = require("cucumber");
+const request = require("sync-request");
+
+let currentTaller = {};
+let currentEquipo = {};
+let apiResponse = {};
+
+// ESCENARIO: Nuevo taller sin equipos
+Given(
+  "que se ingresa el nuevo taller con {string} y {string}",
+  function (codigo, nombre) {
+    currentTaller = { codigo, nombre, equipos: [] };
+  }
+);
+
+When("presiono el botón de guardar de taller", function () {
+  try {
+    const res = request("POST", "http://mrpbackend:8080/talleres", {
+      json: currentTaller,
+    });
+    apiResponse = {
+      status: res.statusCode,
+      data: res.getBody("utf8"),
+    };
+  } catch (error) {
+    console.error("Error en request:", error);
+    throw error;
+  }
+});
+
+Then(
+  "se espera el siguiente {int} con la {string} para taller",
+  function (expectedStatus, expectedMessage) {
+    // 1) Status sigue igual
+    assert.strictEqual(apiResponse.status, expectedStatus);
+
+    // 2) Parsear el JSON
+    const body = JSON.parse(apiResponse.data);
+
+    // 3) Comparar la propiedad `data`
+    assert.strictEqual(
+      body.data,
+      expectedMessage,
+      `Esperaba mensaje "${expectedMessage}" pero recibí "${body.data}"`
+    );
+  }
+);
+
+// ESCENARIO: Agregar equipos a los talleres existente
+Given(
+  "que existen los talleres cuando se agrega el equipo con {string} del {string} y {int} al taller {string}",
+  function (codigoEquipo, tipoEquipo, capacidad, codigoTaller) {
+    currentEquipo = {
+      codigo: codigoEquipo,
+      tipoEquipo: tipoEquipo,
+      capacidad: capacidad,
+      tallerCodigo: codigoTaller,
+    };
+  }
+);
+
+When("presiono el botón de guardar equipo", function () {
+  try {
+    // 1) Pedimos al backend el TipoEquipo completo por su nombre
+    const resTipo = request(
+      "GET",
+      `http://mrpbackend:8080/tipoEquipo/nombre/${encodeURIComponent(
+        currentEquipo.tipoEquipo
+      )}`
+    );
+    // Parseamos la respuesta JSON para obtener { id: X, nombre: "…" }
+    const tipoObj = JSON.parse(resTipo.getBody("utf8"));
+
+    // 2) Reemplazamos el campo tipoEquipo en currentEquipo
+    currentEquipo.tipoEquipo = tipoObj;
+    // 3) Hacemos el POST del equipo, ahora con el objeto completo
+    const url = `http://mrpbackend:8080/equipos`;
+    const res = request("POST", url, {
+      json: currentEquipo,
+    });
+    apiResponse = {
+      status: res.statusCode,
+      data: res.getBody("utf8"),
+    };
+  } catch (error) {
+    console.error("Error en request:", error);
+    throw error;
+  }
+});
+
+Then(
+  "se espera el siguiente {int} con la {string} para equipo",
+  function (expectedStatus, expectedMessage) {
+    // 1) Status sigue igual
+    assert.strictEqual(apiResponse.status, expectedStatus);
+
+    // 2) Parsear el JSON
+    const body = JSON.parse(apiResponse.data);
+
+    // 3) Comparar la propiedad `data`
+    assert.strictEqual(
+      body.data,
+      expectedMessage,
+      `Esperaba mensaje "${expectedMessage}" pero recibí "${body.data}"`
+    );
+  }
+);
