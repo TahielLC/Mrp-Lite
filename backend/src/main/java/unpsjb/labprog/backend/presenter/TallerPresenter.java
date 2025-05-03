@@ -53,4 +53,12 @@ public class TallerPresenter {
         return Response.ok("Taller " + guardado.getCodigo() + " ingresado correctamente");
     }
 
+    @RequestMapping(method = RequestMethod.PUT)
+    public ResponseEntity<Object> update(@RequestBody Taller aTaller) {
+        if (aTaller.getId() <= 0) {
+            return Response.error(aTaller, "debe especificar un id válido para poder modificar el Taller");
+        }
+        return Response.ok(service.save(aTaller), "Taller " + aTaller.getCodigo() + " actualizado correctamente");
+    }
+
 }

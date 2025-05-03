@@ -29,12 +29,6 @@ When("presiono el botón de guardar cliente", async function () {
       status: postResponse.statusCode,
       message: postResponse.getBody("utf8"),
     };
-
-    console.log(
-      "Respuesta recibida:",
-      this.response.status,
-      this.response.message
-    );
   } catch (error) {
     console.error("Error al guardar cliente:", error);
     throw error;

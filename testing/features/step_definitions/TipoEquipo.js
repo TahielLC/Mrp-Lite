@@ -11,8 +11,6 @@ When("presiono el botón de guardar de tipo equipo", function () {
       nombre: this.nombre,
     };
 
-    //console.log("Enviando cliente:", JSON.stringify(newCliente));
-
     const postResponse = request("POST", "http://mrpbackend:8080/tipoEquipo", {
       json: newTipoEquipo,
     });
@@ -21,12 +19,6 @@ When("presiono el botón de guardar de tipo equipo", function () {
       status: postResponse.statusCode,
       message: postResponse.getBody("utf8"),
     };
-
-    console.log(
-      "Respuesta recibida:",
-      this.response.status,
-      this.response.message
-    );
   } catch (error) {
     console.error("Error al guardar TipoEquipo:", error);
     throw error;
