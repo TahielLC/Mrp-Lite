@@ -26,7 +26,7 @@ public class ClientePresenter {
     }
 
     @RequestMapping(value = "/cuit/{cuit}", method = RequestMethod.GET)
-    public ResponseEntity<Object> findByCode(@PathVariable("cuil") Integer cuit) {
+    public ResponseEntity<Object> findByCode(@PathVariable("cuit") Integer cuit) {
         Cliente aPlayOrNull = service.findByCode(cuit);
         return (aPlayOrNull != null) ? Response.ok(aPlayOrNull)
                 : Response.notFound("Cliente con  " + cuit + " no encontrada");
