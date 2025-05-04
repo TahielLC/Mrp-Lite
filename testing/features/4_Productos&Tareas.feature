@@ -20,7 +20,7 @@ Característica: gestión de productos
       | perchero de pie |    200 | Producto perchero de pie ingresado correctamente |
 
   Esquema del escenario: Agregar tareas a los talleres existente
-    Dado que existen los talleres cuando se agrega la tarea con "<nombre>", <orden>, <tiempo> y "<tipoEquipo>" para el producto "<nombreProducto>"
+    Dado que existen los talleres cuando se agrega la tarea con "<nombreTarea>", <orden>, <tiempo> y "<tipoEquipo>" para el producto "<nombreProducto>"
     Cuando presiono el botón de guardar tarea
     Entonces se espera el siguiente <status> con "<respuesta>" para el producto
 

@@ -10,9 +10,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -33,16 +33,16 @@ public class PedidoFabricacion {
 
     int cantidad;
 
-    @OneToMany(cascade = CascadeType.ALL)
-    @JoinColumn(name = "pedidoFabricacion_id")
-    private OrdenTrabajo ordenTrabajo;
+    @ManyToOne
+    Cliente clientes;
 
     @ManyToOne
-    List<Cliente> clientes;
-
-    @ManyToOne
-    List<Producto> productos;
+    Producto productos;
 
     @Enumerated(EnumType.STRING)
     private Estado estadoPedido;
+
+    /** Un pedido puede generar muchas órdenes de trabajo */
+    @OneToMany(mappedBy = "pedidoFabricacion", cascade = CascadeType.ALL)
+    private List<OrdenTrabajo> ordenesTrabajo;
 }

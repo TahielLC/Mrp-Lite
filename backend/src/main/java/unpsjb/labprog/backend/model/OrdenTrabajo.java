@@ -1,10 +1,13 @@
 package unpsjb.labprog.backend.model;
 
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,7 +25,14 @@ public class OrdenTrabajo {
 
     int numero;
 
-    @OneToMany
-    @JoinColumn(name = "planificacion_id")
-    private Planificacion planificacion;
+    /** A qué pedido pertenece */
+    @ManyToOne
+    private PedidoFabricacion pedidoFabricacion;
+
+    /**
+     * Una orden de trabajo agrupa varias planificaciones (tareas asignadas a
+     * equipos)
+     */
+    @OneToMany(mappedBy = "ordenTrabajo", cascade = CascadeType.ALL)
+    private List<Planificacion> planificaciones;
 }
