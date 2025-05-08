@@ -6,6 +6,8 @@ import { TipoEquiposComponent } from "./talleres/tipoEquipos/tipoEquipos.compone
 import { TipoEquiposDetailComponent } from "./talleres/tipoEquipos/tipoEquipos-detail.component";
 import { TalleresComponent } from "./talleres/talleres.component";
 import { TalleresDetailComponent } from "./talleres/talleres-detail.component";
+import { ProductosComponent } from "./productos/productos.component";
+import { ProductosDetailComponent } from "./productos/productos-detail.component";
 
 let pageTitle: string = "MRP Lite -";
 
@@ -28,4 +30,11 @@ export const routes: Routes = [
     title: `${pageTitle} Talleres`,
   },
   { path: "talleres/:id", component: TalleresDetailComponent },
+
+  {
+    path: "productos",
+    component: ProductosComponent,
+    title: `${pageTitle} Productos`,
+  },
+  { path: "productos/:id", component: ProductosDetailComponent },
 ];
