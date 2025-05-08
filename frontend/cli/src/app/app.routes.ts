@@ -1,9 +1,31 @@
 import { Routes } from "@angular/router";
 import { ClienteComponent } from "./clientes/cliente.component";
 import { ClientesDetailComponent } from "./clientes/clientes-detail.component";
+import { HomeComponent } from "./home/home.component";
+import { TipoEquiposComponent } from "./talleres/tipoEquipos/tipoEquipos.component";
+import { TipoEquiposDetailComponent } from "./talleres/tipoEquipos/tipoEquipos-detail.component";
+import { TalleresComponent } from "./talleres/talleres.component";
+import { TalleresDetailComponent } from "./talleres/talleres-detail.component";
+
+let pageTitle: string = "MRP Lite -";
 
 export const routes: Routes = [
-  // { path: "", component: HomeComponent, title: `${pageTitle} Home` },
+  { path: "", component: HomeComponent, title: `${pageTitle} Home` },
   { path: "cliente", component: ClienteComponent },
   { path: "cliente/:id", component: ClientesDetailComponent },
+  {
+    path: "talleres/equipos/tipos",
+    component: TipoEquiposComponent,
+    title: `${pageTitle} Tipo de Equipos`,
+  },
+  {
+    path: "talleres/equipos/tipos/:id",
+    component: TipoEquiposDetailComponent,
+  },
+  {
+    path: "talleres",
+    component: TalleresComponent,
+    title: `${pageTitle} Talleres`,
+  },
+  { path: "talleres/:id", component: TalleresDetailComponent },
 ];
