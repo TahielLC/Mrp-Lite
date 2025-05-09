@@ -8,6 +8,8 @@ import { TalleresComponent } from "./talleres/talleres.component";
 import { TalleresDetailComponent } from "./talleres/talleres-detail.component";
 import { ProductosComponent } from "./productos/productos.component";
 import { ProductosDetailComponent } from "./productos/productos-detail.component";
+import { PedidosComponent } from "./pedidos/pedidos.component";
+import { PedidosDetailComponent } from "./pedidos/pedidos-detail.component";
 
 let pageTitle: string = "MRP Lite -";
 
@@ -37,4 +39,15 @@ export const routes: Routes = [
     title: `${pageTitle} Productos`,
   },
   { path: "productos/:id", component: ProductosDetailComponent },
+  // pedidos
+  {
+    path: "pedidos",
+    component: PedidosComponent,
+    title: `${pageTitle} Pedidos`,
+  },
+  {
+    path: "pedidos/:id",
+    component: PedidosDetailComponent,
+    title: `${pageTitle} Pedido`,
+  },
 ];
