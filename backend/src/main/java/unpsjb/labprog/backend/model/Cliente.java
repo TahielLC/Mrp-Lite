@@ -19,6 +19,7 @@ public class Cliente {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private int id;
 
+    @Column(unique = true, nullable = false)
     String razonSocial;
 
     @Column(unique = true)

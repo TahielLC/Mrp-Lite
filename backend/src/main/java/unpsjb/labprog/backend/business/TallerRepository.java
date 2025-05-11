@@ -16,4 +16,7 @@ public interface TallerRepository extends JpaRepository<Taller, Integer> {
     @Query("SELECT e FROM Taller e WHERE e.codigo = ?1")
     Optional<Taller> findByCode(String codigo);
 
+    @Query("SELECT e FROM Taller e WHERE UPPER(e.nombre) LIKE ?1")
+    Optional<Taller> findByName(String nombre);
+
 }

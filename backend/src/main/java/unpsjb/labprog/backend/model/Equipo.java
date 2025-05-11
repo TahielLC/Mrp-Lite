@@ -1,9 +1,10 @@
 package unpsjb.labprog.backend.model;
 
-import java.util.List;
+import java.util.Collection;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -25,7 +26,9 @@ public class Equipo {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
+    @Column(unique = true, nullable = false)
     private String codigo;
+
     private int capacidad;
 
     @ManyToOne
@@ -33,5 +36,5 @@ public class Equipo {
 
     @OneToMany(mappedBy = "equipo", fetch = FetchType.EAGER)
     @JsonIgnore
-    private List<Planificacion> planificaciones;
+    private Collection<Planificacion> planificaciones;
 }

@@ -2,48 +2,58 @@ const assert = require("assert");
 const { Given, When, Then } = require("cucumber");
 const request = require("sync-request");
 
+// Función auxiliar para hacer peticiones HTTP de forma más simple
+function realizarPeticion(method, url, body = null) {
+  try {
+    if (method === "POST" || method === "PUT") {
+      const response = request(method, url, {
+        json: body,
+      });
+      return {
+        status: response.statusCode,
+        ...JSON.parse(response.getBody("utf8")),
+      };
+    } else {
+      const response = request(method, url);
+      return {
+        status: response.statusCode,
+        ...JSON.parse(response.getBody("utf8")),
+      };
+    }
+  } catch (error) {
+    console.error(`Error en petición ${method} ${url}:`, error.message);
+    throw error;
+  }
+}
+
 // ESCENARIO: Nuevo taller sin equipos
 Given(
   "que se ingresa el nuevo taller con {string} y {string}",
   function (codigo, nombre) {
-    this.codigo = codigo;
-    this.nombre = nombre;
-    this.equipos = [];
+    this.taller = JSON.stringify({
+      codigo: codigo,
+      nombre: nombre,
+      equipos: [],
+    });
   }
 );
 
 When("presiono el botón de guardar de taller", function () {
-  try {
-    const newTaller = {
-      codigo: this.codigo,
-      nombre: this.nombre,
-      equipos: this.equipos,
-    };
-
-    const postResponse = request("POST", "http://mrpbackend:8080/talleres", {
-      json: newTaller,
-    });
-
-    this.response = {
-      status: postResponse.statusCode,
-      message: postResponse.getBody("utf8"),
-    };
-  } catch (error) {
-    console.error("Error al guardar taller vacío:", error);
-    throw error;
-  }
+  this.response = realizarPeticion(
+    "POST",
+    "http://mrpbackend:8080/talleres",
+    JSON.parse(this.taller)
+  );
 });
 
 Then(
   "se espera el siguiente {int} con la {string} para taller",
   function (expectedStatus, expectedMessage) {
     assert.strictEqual(this.response.status, expectedStatus);
-
-    const parsed = JSON.parse(this.response.message);
     assert.strictEqual(
-      parsed.data,
+      this.response.data,
       expectedMessage,
-      `Esperaba data "${expectedMessage}" pero recibí "${parsed.data}"`
+      `Esperaba data "${expectedMessage}" pero recibí "${this.response.data}"`
     );
   }
 );
@@ -52,71 +62,56 @@ Then(
 Given(
   "que existen los talleres cuando se agrega el equipo con {string} del {string} y {int} al taller {string}",
   function (codigoEquipo, tipoEquipo, capacidad, codigoTaller) {
-    // 1) Traigo el Taller
-    const resTaller = request(
+    // Obtener taller existente
+    const resTaller = realizarPeticion(
       "GET",
-      `http://mrpbackend:8080/talleres/codigo/${encodeURIComponent(
-        codigoTaller
-      )}`
+      `http://mrpbackend:8080/talleres/codigo/${codigoTaller}`
     );
-    const taller = JSON.parse(resTaller.getBody("utf8")).data;
 
-    // 2) Intento el GET del TipoEquipo
-    let resTipo = request(
+    // Obtener tipo de equipo
+    const nombreUrl = encodeURIComponent(tipoEquipo.trim());
+    const resTipo = realizarPeticion(
       "GET",
-      `http://mrpbackend:8080/tipoEquipo/nombre/${encodeURIComponent(
-        tipoEquipo
-      )}`
+      `http://mrpbackend:8080/tipoEquipo/nombre/${nombreUrl}`
     );
-    let tipoBody = JSON.parse(resTipo.getBody("utf8"));
 
-    let tipoObj;
-    if (!tipoBody.data) {
-      // 3) Si no existe, lo creo y uso la respuesta del POST
-      const resCreate = request("POST", "http://mrpbackend:8080/tipoEquipo", {
-        json: { nombre: tipoEquipo },
-      });
-      const createBody = JSON.parse(resCreate.getBody("utf8"));
-      tipoObj = createBody.data; // aquí estará { id: X, nombre: "…” }
-    } else {
-      tipoObj = tipoBody.data;
-    }
+    // Preparar taller con nuevo equipo
+    const taller = {
+      id: resTaller.data.id,
+      codigo: codigoTaller,
+      nombre: resTaller.data.nombre,
+      equipos: resTaller.data.equipos || [],
+    };
 
-    // 4) Preparo el objeto Taller con el nuevo equipo
-    taller.equipos = taller.equipos || [];
+    // Agregar nuevo equipo
     taller.equipos.push({
       codigo: codigoEquipo,
       capacidad: capacidad,
-      tipoEquipo: { id: tipoObj.id },
+      tipoEquipo: {
+        id: resTipo.data.id,
+      },
     });
 
-    // 5) Lo guardo para el When
-    this.tallerActualizado = taller;
+    this.taller = JSON.stringify(taller);
   }
 );
 
 When("presiono el botón de guardar equipo", function () {
-  // Hacemos PUT a /talleres con el Taller completo (incluye equipos nuevos)
-  const resPut = request("PUT", "http://mrpbackend:8080/talleres", {
-    json: this.tallerActualizado,
-  });
-  this.response = {
-    status: resPut.statusCode,
-    body: JSON.parse(resPut.getBody("utf8")),
-  };
+  this.response = realizarPeticion(
+    "PUT",
+    "http://mrpbackend:8080/talleres",
+    JSON.parse(this.taller)
+  );
 });
 
 Then(
   "se espera el siguiente {int} con la {string} para equipo",
   function (expectedStatus, expectedMessage) {
-    // 1) Verificamos el status HTTP
     assert.strictEqual(this.response.status, expectedStatus);
-
-    // 2) Ya tenemos el cuerpo parseado en `body`, así que comprobamos `body.message`
     assert.strictEqual(
-      this.response.body.message,
+      this.response.message,
       expectedMessage,
-      `Esperaba message "${expectedMessage}" pero recibí "${this.response.body.message}"`
+      `Esperaba message "${expectedMessage}" pero recibí "${this.response.message}"`
     );
   }
 );

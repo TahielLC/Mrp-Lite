@@ -39,4 +39,8 @@ public class TallerService {
         return repository.save(e);
     }
 
+    public Taller findByName(String nombre) {
+        return repository.findByName(nombre).orElse(null);
+    }
+
 }

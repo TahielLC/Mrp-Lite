@@ -1,9 +1,10 @@
 package unpsjb.labprog.backend.model;
 
+import java.util.Collection;
 import java.util.Date;
-import java.util.List;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -31,6 +32,7 @@ public class PedidoFabricacion {
 
     Date fecha_entrega;
 
+    @Column(nullable = false)
     int cantidad;
 
     @ManyToOne
@@ -44,5 +46,5 @@ public class PedidoFabricacion {
 
     /** Un pedido puede generar muchas órdenes de trabajo */
     @OneToMany(mappedBy = "pedidoFabricacion", cascade = CascadeType.ALL)
-    private List<OrdenTrabajo> ordenesTrabajo;
+    private Collection<OrdenTrabajo> ordenesTrabajo;
 }

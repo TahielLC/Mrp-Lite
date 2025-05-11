@@ -1,8 +1,9 @@
 package unpsjb.labprog.backend.model;
 
-import java.util.List;
+import java.util.Collection;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,11 +24,13 @@ public class Taller {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
+    @Column(unique = true, nullable = false)
     private String codigo;
 
+    @Column(unique = true, nullable = false)
     private String nombre;
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "taller_id")
-    private List<Equipo> equipos;
+    private Collection<Equipo> equipos;
 }

@@ -13,7 +13,7 @@ public interface TipoEquipoRepositoy extends JpaRepository<TipoEquipo, Integer> 
     @Query("SELECT e FROM TipoEquipo e WHERE UPPER(e.nombre) LIKE ?1")
     List<TipoEquipo> search(String term);
 
-    @Query("SELECT e FROM TipoEquipo e WHERE UPPER(e.nombre) LIKE ?1")
-    Optional<TipoEquipo> findByName(String term);
+    @Query("SELECT e FROM TipoEquipo e WHERE UPPER(e.nombre) = UPPER(?1)")
+    Optional<TipoEquipo> findByName(String nombre);
 
 }

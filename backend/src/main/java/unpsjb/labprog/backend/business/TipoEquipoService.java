@@ -37,7 +37,7 @@ public class TipoEquipoService {
     }
 
     public TipoEquipo findByName(String nombre) {
-        return repository.findByName(nombre).orElse(null);
+        return repository.findByName(nombre.trim()).orElse(null);
     }
 
     public TipoEquipo findById(Integer id) {

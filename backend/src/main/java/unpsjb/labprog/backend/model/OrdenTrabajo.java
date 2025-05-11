@@ -1,6 +1,6 @@
 package unpsjb.labprog.backend.model;
 
-import java.util.List;
+import java.util.Collection;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -34,5 +34,5 @@ public class OrdenTrabajo {
      * equipos)
      */
     @OneToMany(mappedBy = "ordenTrabajo", cascade = CascadeType.ALL)
-    private List<Planificacion> planificaciones;
+    private Collection<Planificacion> planificaciones;
 }

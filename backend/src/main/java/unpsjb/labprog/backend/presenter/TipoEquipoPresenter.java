@@ -36,20 +36,35 @@ public class TipoEquipoPresenter {
     }
 
     @RequestMapping(value = "/nombre/{nombre}", method = RequestMethod.GET)
-    public ResponseEntity<Object> findByCode(@PathVariable("nombre") String nombre) {
+    public ResponseEntity<Object> findByName(@PathVariable("nombre") String nombre) {
         TipoEquipo aTipoEquipoOrNull = service.findByName(nombre);
         return (aTipoEquipoOrNull != null) ? Response.ok(aTipoEquipoOrNull)
-                : Response.notFound("Tipo equipo con  " + nombre + " no encontrada");
+                : Response.notFound("Tipo equipo con " + nombre.trim() + " no encontrada");
     }
 
     @RequestMapping(method = RequestMethod.POST)
-    public ResponseEntity<Object> create(@RequestBody TipoEquipo aTipoEquipo) {
-        if (aTipoEquipo.getId() != 0) {
-            return Response.error(aTipoEquipo,
+    public ResponseEntity<Object> create(@RequestBody TipoEquipo nuevo) {
+        // 1) Validación de ID
+        if (nuevo.getId() != 0) {
+            return Response.error(
+                    nuevo,
                     "Está intentando crear un Tipo de Equipo, éste no puede tener un id indefinido.");
         }
-        return Response.ok(service.save(aTipoEquipo),
-                "Tipo de equipo " + aTipoEquipo.getNombre() + " registrado correctamente");
+
+        // 2) Compruebo existencia previa
+        TipoEquipo existente = service.findByName(nuevo.getNombre());
+        if (existente != null) {
+            // Devuelvo el existente y no persisto nada
+            return Response.ok(
+                    existente,
+                    "Tipo de equipo \"" + existente.getNombre() + "\" ya existe");
+        }
+
+        // 3) No existía, persisto y devuelvo creado
+        TipoEquipo guardado = service.save(nuevo);
+        return Response.ok(
+                guardado,
+                "Tipo de equipo " + guardado.getNombre() + " registrado correctamente");
     }
 
     @RequestMapping(value = "/id/{id}", method = RequestMethod.GET)

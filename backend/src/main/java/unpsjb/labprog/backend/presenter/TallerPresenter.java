@@ -49,6 +49,15 @@ public class TallerPresenter {
             return Response.error(aTaller,
                     "Está intentando crear un Taller, éste no puede tener un id definido.");
         }
+        // 2) Compruebo existencia previa
+        Taller existente = service.findByName(aTaller.getNombre());
+        if (existente != null) {
+            // Devuelvo el existente y no persisto nada
+            return Response.ok(
+                    existente,
+                    "Tipo de equipo \"" + existente.getNombre() + "\" ya existe");
+        }
+
         Taller guardado = service.save(aTaller);
         return Response.ok("Taller " + guardado.getCodigo() + " ingresado correctamente");
     }
