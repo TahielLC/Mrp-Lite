@@ -21,21 +21,6 @@ Given("que existe el {string}", function (nombreProducto) {
   );
   let bodyProd = JSON.parse(resProd.getBody("utf8"));
 
-  // 2) Si no existe, lo creo
-  if (!bodyProd.data) {
-    request("POST", "http://mrpbackend:8080/productos", {
-      json: { nombre: nombreProducto, tareas: [] },
-    });
-    // —> Re-GET para refrescar bodyProd
-    resProd = request(
-      "GET",
-      `http://mrpbackend:8080/productos/nombre/${encodeURIComponent(
-        nombreProducto
-      )}`
-    );
-    bodyProd = JSON.parse(resProd.getBody("utf8"));
-  }
-
   this.producto = bodyProd.data;
 });
 
@@ -43,16 +28,6 @@ Given("el cliente con {int}", function (cuit) {
   // Intento GET /cliente/{cuit}
   let resCli = request("GET", `http://mrpbackend:8080/cliente/cuit/${cuit}`);
   let bodyCli = JSON.parse(resCli.getBody("utf8"));
-
-  // Si no existe, lo creo
-  if (!bodyCli.data) {
-    request("POST", "http://mrpbackend:8080/cliente", {
-      json: { razonSocial: `Cliente ${cuit}`, cuit: cuit },
-    });
-    // Re-GET para refrescar
-    resCli = request("GET", `http://mrpbackend:8080/cliente/cuit/${cuit}`);
-    bodyCli = JSON.parse(resCli.getBody("utf8"));
-  }
 
   // Ya tenemos el objeto Cliente completo
   this.cliente = bodyCli.data;

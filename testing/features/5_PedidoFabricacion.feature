@@ -14,7 +14,7 @@ Característica: administrar pedidos de fabricación
       | 1000000001 | "2023-05-04" | "2023-05-29" |       20 | mesa 2x1        |    200 | Pedido de fabricación generado correctamente |
       | 1000000001 | "2023-05-04" | "2023-05-29" |       25 | silla estándar  |    200 | Pedido de fabricación generado correctamente |
       | 1000000001 | "2023-05-04" | "2023-05-29" |       30 | banqueta        |    200 | Pedido de fabricación generado correctamente |
-      | 1000000001 | "2023-05-04" | "2023-05-29" |       23 | zocalos de 1.5m |    200 | Pedido de fabricación generado correctamente |
-      | 1000000001 | "2023-05-04" | "2023-05-29" |       40 | zocalos de 2m   |    200 | Pedido de fabricación generado correctamente |
+      | 1000000001 | "2023-05-04" | "2023-05-29" |       23 | zócalos de 1.5m |    200 | Pedido de fabricación generado correctamente |
+      | 1000000001 | "2023-05-04" | "2023-05-29" |       40 | zócalos de 2m   |    200 | Pedido de fabricación generado correctamente |
       | 2000000002 | "2023-05-04" | "2023-05-30" |       50 | mesa 1.80x0.70  |    200 | Pedido de fabricación generado correctamente |
       | 2000000002 | "2023-05-04" | "2023-05-30" |       70 | mesa 2x1        |    200 | Pedido de fabricación generado correctamente |
