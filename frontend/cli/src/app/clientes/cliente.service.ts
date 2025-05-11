@@ -20,6 +20,12 @@ export class ClienteService {
     return this.http.get<DataPackage>(`${this.clienteUrl}/id/${id}`);
   }
   save(cliente: Cliente): Observable<DataPackage> {
+    // Creamos un payload que contenga siempre razonSocial = nombre
+    const payload = {
+      ...cliente,
+      razonSocial: cliente.nombre,
+    };
+
     return cliente.id
       ? this.http.put<DataPackage>(this.clienteUrl, cliente)
       : this.http.post<DataPackage>(this.clienteUrl, cliente);

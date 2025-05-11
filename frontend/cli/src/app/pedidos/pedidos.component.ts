@@ -5,6 +5,8 @@ import { ModalService } from "../modal/modal.service";
 import { CommonModule } from "@angular/common";
 import { RouterModule } from "@angular/router";
 import { PaginationComponent } from "../pagination/pagination.component";
+import { ClienteService } from "../clientes/cliente.service";
+import { Cliente } from "../clientes/cliente";
 
 @Component({
   selector: "app-pedidos",
@@ -20,17 +22,28 @@ export class PedidosComponent {
 
   constructor(
     private pedidosService: PedidosService,
+    private clienteService: ClienteService,
     private modalService: ModalService
   ) {}
 
   ngOnInit(): void {
     this.loadPedidos();
   }
+
   loadPedidos(): void {
     this.pedidosService
       .byPage(this.currentPage, this.pageSize)
       .subscribe((pkg) => {
         this.resultsPage = pkg.data as ResultsPage;
+
+        // 🔥 Por cada pedido, si trae cliente.id, cargamos el objeto completo
+        this.resultsPage.content.forEach((ped: any) => {
+          if (ped.cliente && ped.cliente.id) {
+            this.clienteService.get(ped.cliente.id).subscribe((cpkg) => {
+              ped.cliente = cpkg.data as Cliente;
+            });
+          }
+        });
       });
   }
   remove(id: number): void {

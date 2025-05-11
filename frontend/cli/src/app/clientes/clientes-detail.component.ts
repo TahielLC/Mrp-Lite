@@ -8,7 +8,7 @@ import { ClienteService } from "./cliente.service";
 @Component({
   selector: "app-clientes-detail",
   standalone: true,
-  imports: [UpperCasePipe, FormsModule, CommonModule],
+  imports: [FormsModule, CommonModule],
   templateUrl: "clientes-detail.component.html",
   styles: ``,
 })

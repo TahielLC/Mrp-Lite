@@ -36,7 +36,11 @@ public class ClienteService {
     }
 
     public List<Cliente> search(String term) {
-        return repository.search("%" + term.toUpperCase() + "%");
+        // Preparamos el patrón con %
+        String pattern = "%" + term + "%";
+        // Y para el rawTerm no hacemos upper ni wildcard
+        String rawTerm = "%" + term + "%";
+        return repository.searchByTerm(pattern, rawTerm);
     }
 
     @Transactional

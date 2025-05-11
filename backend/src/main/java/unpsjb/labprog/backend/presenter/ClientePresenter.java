@@ -45,6 +45,10 @@ public class ClientePresenter {
 
     @RequestMapping(method = RequestMethod.POST)
     public ResponseEntity<Object> create(@RequestBody Cliente aCliente) {
+        // Si no viene razonSocial, lo igualamos a nombre
+        if (aCliente.getRazonSocial() == null || aCliente.getRazonSocial().isBlank()) {
+            aCliente.setRazonSocial(aCliente.getNombre());
+        }
         return (aCliente.getId() != 0)
                 ? Response.notFound("Esta intentando crear un cliente. Esta no puede tener un id indefinido.")
                 : Response.ok(service.save(aCliente),
