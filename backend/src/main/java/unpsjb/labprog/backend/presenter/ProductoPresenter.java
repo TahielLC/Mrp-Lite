@@ -50,7 +50,7 @@ public class ProductoPresenter {
                     "Está intentando crear un Producto, éste no puede tener un id definido.");
         }
         Producto guardado = service.save(aProducto);
-        return Response.ok("Producto " + guardado.getNombre() + " ingresado correctamente");
+        return Response.ok(aProducto, "Producto " + guardado.getNombre() + " ingresado correctamente");
     }
 
     @RequestMapping(method = RequestMethod.PUT)

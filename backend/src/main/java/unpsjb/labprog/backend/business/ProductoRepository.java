@@ -13,7 +13,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
     @Query("SELECT e FROM Producto e WHERE UPPER(e.nombre) LIKE ?1")
     List<Producto> search(String term);
 
-    @Query("SELECT e FROM Producto e WHERE e.nombre = ?1")
+    @Query("SELECT e FROM Producto e WHERE UPPER(e.nombre) = UPPER(?1)")
     Optional<Producto> findByNombre(String nombre);
 
 }

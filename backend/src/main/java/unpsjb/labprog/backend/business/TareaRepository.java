@@ -13,7 +13,7 @@ public interface TareaRepository extends JpaRepository<Tarea, Integer> {
     @Query("SELECT e FROM Tarea e WHERE UPPER(e.nombre) LIKE ?1")
     List<Tarea> search(String term);
 
-    @Query("SELECT e FROM Tarea e WHERE UPPER(e.nombre) = ?1")
+    @Query("SELECT e FROM Tarea e WHERE UPPER(e.nombre) = UPPER(?1)")
     Optional<Tarea> findByNombre(String nombre);
 
 }

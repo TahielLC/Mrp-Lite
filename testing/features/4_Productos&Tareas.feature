@@ -3,7 +3,7 @@ Característica: gestión de productos
 
   Esquema del escenario: Nuevo producto sin tareas
     Dado que se ingresa el nuevo producto con "<nombre>"
-    Cuando presiono el botón de guardar de tareas
+    Cuando presiono el botón de guardar de producto
     Entonces se espera el siguiente <status> con "<respuesta>" para tarea
 
     Ejemplos:
