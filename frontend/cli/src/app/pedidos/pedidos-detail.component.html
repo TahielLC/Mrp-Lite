@@ -1,12 +1,6 @@
 <div *ngIf="pedido">
     <div class="botones mb-3 d-flex justify-content-between align-items-center">
         <h2>{{ pedido.id ? 'Pedido N° ' + pedido.id : 'Nuevo Pedido' }}</h2>
-        <div>
-            <button (click)="save()" [disabled]="!form.valid" class="btn btn-success">
-                Guardar Pedido
-            </button>
-            <button (click)="goBack()" class="btn btn-danger">Cancelar</button>
-        </div>
     </div>
 
     <form #form="ngForm" class="editBox">
@@ -54,7 +48,7 @@
                 name="cliente"
                 type="text"
                 class="form-control"
-                [ngModel]="pedido.cliente"
+                [(ngModel)]="pedido.clientes"
                 [ngbTypeahead]="searchCliente"
                 [inputFormatter]="clienteFormatter"
                 [resultFormatter]="clienteFormatter"
@@ -62,5 +56,36 @@
                 required
             />
         </div>
+
+
+    <!-- Producto -->
+    <div class="form-group mt-2">
+      <label for="producto">Producto:</label>
+      <input
+        id="producto"
+        name="producto"
+        type="text"
+        class="form-control"
+        [(ngModel)]="pedido.productos"
+        [ngbTypeahead]="searchProducto"
+        [inputFormatter]="productoFormatter"
+        [resultFormatter]="productoFormatter"
+        placeholder="Selecciona un producto..."
+        required
+      />
+    </div>
+
+
+     <!-- Botones -->
+    <div class="botones mt-3 d-flex justify-content-between">
+      <button
+        (click)="save()"
+        class="btn btn-success"
+        [disabled]="!form.valid || !pedido.clientes?.id || !pedido.productos?.id"
+      >
+        Guardar Pedido
+      </button>
+      <button (click)="goBack()" class="btn btn-danger">Cancelar</button>
+    </div>
     </form>
 </div>
