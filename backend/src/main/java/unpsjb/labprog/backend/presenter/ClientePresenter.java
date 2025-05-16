@@ -26,7 +26,7 @@ public class ClientePresenter {
     }
 
     @RequestMapping(value = "/cuit/{cuit}", method = RequestMethod.GET)
-    public ResponseEntity<Object> findByCode(@PathVariable("cuit") Integer cuit) {
+    public ResponseEntity<Object> findByCode(@PathVariable("cuit") Long cuit) {
         Cliente aPlayOrNull = service.findByCode(cuit);
         return (aPlayOrNull != null) ? Response.ok(aPlayOrNull)
                 : Response.notFound("Cliente con  " + cuit + " no encontrada");
@@ -56,7 +56,7 @@ public class ClientePresenter {
     }
 
     @RequestMapping("/{cuit}")
-    public ResponseEntity<Object> delete(@PathVariable("cuit") Integer cuit) {
+    public ResponseEntity<Object> delete(@PathVariable("cuit") Long cuit) {
         Cliente existente = service.findByCode(cuit);
         if (existente == null) {
             return Response.notFound("Cliente con CUIT " + cuit + " no existe");

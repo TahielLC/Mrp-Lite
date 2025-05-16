@@ -23,11 +23,11 @@ public class ClienteService {
         return result;
     }
 
-    public Cliente findById(int id) {
+    public Cliente findById(long id) {
         return repository.findById(id).orElse(null);
     }
 
-    public Cliente findByCode(Integer cuit) {
+    public Cliente findByCode(Long cuit) {
         return repository.findByCode(cuit).orElse(null);
     }
 
@@ -49,7 +49,7 @@ public class ClienteService {
     }
 
     @Transactional
-    public void deleteByCuit(Integer cuit) {
+    public void deleteByCuit(Long cuit) {
         repository.deleteById(cuit);
     }
 

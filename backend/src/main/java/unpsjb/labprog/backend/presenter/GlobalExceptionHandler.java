@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import unpsjb.labprog.backend.Response;
+import unpsjb.labprog.backend.business.ProductoNotFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -29,6 +30,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Object> handleAllOtherExceptions(Exception ex) {
         String mensaje = "Ocurrió un error interno. Contacte al administrador.";
         return Response.response(HttpStatus.INTERNAL_SERVER_ERROR, mensaje, null);
+    }
+
+    @ExceptionHandler(ProductoNotFoundException.class)
+    public ResponseEntity<Object> handleProductoNotFound(ProductoNotFoundException ex) {
+        return Response.notImplemented(ex.getMessage());
     }
 
 }

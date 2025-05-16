@@ -13,10 +13,10 @@ import unpsjb.labprog.backend.model.Cliente;
 
 @Repository
 public interface ClienteRepository
-                extends CrudRepository<Cliente, Integer>, PagingAndSortingRepository<Cliente, Integer> {
+                extends CrudRepository<Cliente, Long>, PagingAndSortingRepository<Cliente, Long> {
 
         @Query("SELECT e FROM Cliente e WHERE e.cuit = ?1")
-        Optional<Cliente> findByCode(Integer cuit);
+        Optional<Cliente> findByCode(Long cuit);
 
         @Query("SELECT e FROM Cliente e WHERE UPPER(e.razonSocial) LIKE ?1")
         List<Cliente> search(String term);

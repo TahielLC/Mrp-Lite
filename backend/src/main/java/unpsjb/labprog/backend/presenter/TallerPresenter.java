@@ -1,7 +1,11 @@
 package unpsjb.labprog.backend.presenter;
 
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import unpsjb.labprog.backend.Response;
+import unpsjb.labprog.backend.business.ProductoNotFoundException;
 import unpsjb.labprog.backend.business.TallerService;
 import unpsjb.labprog.backend.model.Taller;
 
@@ -68,6 +73,36 @@ public class TallerPresenter {
             return Response.error(aTaller, "debe especificar un id válido para poder modificar el Taller");
         }
         return Response.ok(service.save(aTaller), "Taller " + aTaller.getCodigo() + " actualizado correctamente");
+    }
+
+    // 2) Solo el primero
+    @RequestMapping(value = "/planificacion/producto/{productoId}/primero", method = RequestMethod.GET)
+    public ResponseEntity<Object> getPrimerTallerParaProducto(@PathVariable Long productoId) {
+        Optional<Taller> opt = service.findPrimerTallerParaProducto(productoId);
+        if (opt.isEmpty()) {
+            return Response.error(null, "No hay talleres disponibles para ese producto");
+        }
+        return Response.ok(opt.get(), "Taller recuperado exitosamente");
+    }
+
+    @RequestMapping(value = "/planificacion/producto/{productoId}", method = RequestMethod.GET)
+    public ResponseEntity<Object> getTalleresParaProducto(@PathVariable Long productoId) {
+        List<Taller> lista = service.findTalleresParaProducto(productoId);
+        return Response.ok(lista, "Talleres recuperados exitosamente");
+    }
+
+    @RequestMapping(value = "/planificacion/porNombre/{nombre}", method = RequestMethod.GET)
+    public ResponseEntity<Object> recuperarTallerPorNombre(@PathVariable("nombre") String nombre) {
+        Taller taller;
+        try {
+            taller = service.recuperarPrimerTallerParaProducto(nombre);
+        } catch (ProductoNotFoundException ex) {
+            return Response.notImplemented(ex.getMessage());
+        }
+
+        return (taller != null)
+                ? Response.ok(taller, "Taller recuperado exitosamente")
+                : Response.notFound("No hay talleres disponibles para ese producto");
     }
 
 }

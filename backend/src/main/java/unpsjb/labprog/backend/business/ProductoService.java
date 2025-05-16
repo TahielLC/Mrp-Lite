@@ -32,7 +32,9 @@ public class ProductoService {
     }
 
     public Producto findByNombrepProducto(String nombre) {
-        return repository.findByNombre(nombre).orElse(null);
+        return repository.findByNombre(nombre.trim())
+                .orElseThrow(() -> new ProductoNotFoundException("El producto no existe"));
+
     }
 
     @Transactional

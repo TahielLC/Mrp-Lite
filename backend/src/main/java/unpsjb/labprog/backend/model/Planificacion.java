@@ -29,6 +29,9 @@ public class Planificacion {
     @ManyToOne
     Equipo equipo;
 
+    @ManyToOne
+    Tarea tarea;
+
     /** La orden de trabajo a la que pertenece */
     @ManyToOne
     @JoinColumn(name = "orden_trabajo_id")
