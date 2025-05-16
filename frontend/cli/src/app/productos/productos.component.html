@@ -29,6 +29,8 @@
         </tbody>
     </table>
     <tfoot>
- 
+         <app-pagination [totalPages]="resultsPage.totalPages" [currentPage]="currentPage"
+            (pageChangeRequested)="onPageChangeRequested($event)" [number]="resultsPage.number"
+            [hidden]="resultsPage.numberOfElements < 1" />
     </tfoot>
 </div>

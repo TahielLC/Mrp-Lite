@@ -3,11 +3,12 @@ import { ResultsPage } from "../results-page";
 import { TalleresService } from "./talleres.service";
 import { CommonModule } from "@angular/common";
 import { RouterModule } from "@angular/router";
+import { PaginationComponent } from "../pagination/pagination.component";
 
 @Component({
   selector: "app-talleres",
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, PaginationComponent],
   templateUrl: "talleres.component.html",
   styleUrl: "talleres.component.css",
 })

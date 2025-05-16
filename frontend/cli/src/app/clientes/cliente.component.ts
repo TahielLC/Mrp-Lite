@@ -4,11 +4,12 @@ import { ResultsPage } from "../results-page";
 import { CommonModule } from "@angular/common";
 import { ModalService } from "../modal/modal.service";
 import { RouterModule } from "@angular/router";
+import { PaginationComponent } from "../pagination/pagination.component";
 
 @Component({
   selector: "app-cliente",
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, PaginationComponent],
   templateUrl: "clientes.component.html",
   styleUrl: "clientes.component.css",
 })

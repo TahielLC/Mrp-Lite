@@ -25,7 +25,7 @@ import { ProductosService } from "../productos/productos.service";
   standalone: true,
   imports: [CommonModule, FormsModule, NgbTypeahead],
   templateUrl: "pedidos-detail.component.html",
-  styles: ``,
+  styleUrl: "pedidos-detail.component.css",
 })
 export class PedidosDetailComponent {
   pedido!: PedidoFabricacion;
@@ -66,7 +66,34 @@ export class PedidosDetailComponent {
       this.router.navigate(["/pedidos"]);
     }
   }
+  validarFechas(): boolean {
+    if (!this.pedido.fecha_pedido || !this.pedido.fecha_entrega) {
+      return false; // Si no hay fechas ingresadas
+    }
 
+    const fechaPedido = new Date(this.pedido.fecha_pedido);
+    const fechaEntrega = new Date(this.pedido.fecha_entrega);
+
+    if (isNaN(fechaPedido.getTime()) || isNaN(fechaEntrega.getTime())) {
+      return false; // Fecha inválida
+    }
+
+    return fechaEntrega >= fechaPedido; // Entrega no puede ser anterior
+  }
+  fechaEntregaInvalida(): boolean {
+    if (!this.pedido.fecha_pedido || !this.pedido.fecha_entrega) {
+      return false; // No mostramos error si falta alguna fecha
+    }
+
+    const fechaPedido = new Date(this.pedido.fecha_pedido);
+    const fechaEntrega = new Date(this.pedido.fecha_entrega);
+
+    if (isNaN(fechaPedido.getTime()) || isNaN(fechaEntrega.getTime())) {
+      return true;
+    }
+
+    return fechaEntrega < fechaPedido;
+  }
   searchCliente = (text$: Observable<string>): Observable<Cliente[]> =>
     text$.pipe(
       debounceTime(300),
@@ -117,6 +144,14 @@ export class PedidosDetailComponent {
     this.pedido.clientes = cliente;
   }
   save(): void {
+    if (!this.validarFechas()) {
+      alert("La fecha de entrega debe ser igual o mayor a la fecha de pedido.");
+      return;
+    }
+    if (this.cantidadInvalida()) {
+      alert("La cantidad debe ser mayor que cero.");
+      return;
+    }
     if (!this.pedido.clientes || !this.pedido.clientes.id) {
       alert("Debes seleccionar un cliente para este pedido.");
       return;
@@ -133,5 +168,8 @@ export class PedidosDetailComponent {
 
   goBack(): void {
     this.location.back();
+  }
+  cantidadInvalida(): boolean {
+    return !this.pedido.cantidad || this.pedido.cantidad <= 0;
   }
 }

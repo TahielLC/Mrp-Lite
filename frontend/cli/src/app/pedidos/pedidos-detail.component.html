@@ -16,30 +16,39 @@
             />
         </div>
 
-        <div class="form-group mt-2">
-            <label for="fechaEntrega">Fecha de Entrega:</label>
-            <input
-                id="fechaEntrega"
-                name="fecha_entrega"
-                type="date"
-                class="form-control"
-                required
-                [(ngModel)]="pedido.fecha_entrega"
-            />
-        </div>
-
-        <div class="form-group mt-2">
-            <label for="cantidad">Cantidad:</label>
-            <input
-                id="cantidad"
-                name="cantidad"
-                type="number"
-                min="1"
-                class="form-control"
-                required
-                [(ngModel)]="pedido.cantidad"
-            />
-        </div>
+     <div class="form-group mt-2">
+  <label for="fechaEntrega">Fecha de Entrega:</label>
+  <input
+    id="fechaEntrega"
+    name="fecha_entrega"
+    type="date"
+    class="form-control"
+    required
+    [(ngModel)]="pedido.fecha_entrega"
+    #fechaEntregaModel="ngModel"
+    [class.is-invalid]="fechaEntregaInvalida() && fechaEntregaModel.touched"
+  />
+  <div *ngIf="fechaEntregaInvalida() && fechaEntregaModel.touched" class="text-danger mt-1">
+    La fecha de entrega debe ser igual o mayor a la fecha de pedido.
+  </div>
+</div>
+  <div class="form-group mt-2">
+  <label for="cantidad">Cantidad:</label>
+  <input
+    id="cantidad"
+    name="cantidad"
+    type="number"
+    min="1"
+    class="form-control"
+    required
+    [(ngModel)]="pedido.cantidad"
+    #cantidadModel="ngModel"
+    [class.is-invalid]="cantidadInvalida() && cantidadModel.touched"
+  />
+  <div *ngIf="cantidadInvalida() && cantidadModel.touched" class="text-danger mt-1">
+    La cantidad debe ser mayor que cero.
+  </div>
+</div>
 
         <div class="form-group mt-2">
             <label for="cliente">Cliente:</label>
@@ -78,13 +87,13 @@
 
      <!-- Botones -->
     <div class="botones mt-3 d-flex justify-content-between">
-      <button
-        (click)="save()"
-        class="btn btn-success"
-        [disabled]="!form.valid || !pedido.clientes?.id || !pedido.productos?.id"
-      >
-        Guardar Pedido
-      </button>
+<button
+  (click)="save()"
+  class="btn btn-success"
+  [disabled]="!form.valid || !pedido.clientes?.id || !pedido.productos?.id || !validarFechas()"
+>
+  Guardar Pedido
+</button>
       <button (click)="goBack()" class="btn btn-danger">Cancelar</button>
     </div>
     </form>

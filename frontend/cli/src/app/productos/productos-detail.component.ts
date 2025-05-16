@@ -144,7 +144,10 @@ export class ProductosDetailComponent {
     return value ? value.nombre : null;
   }
   addTarea() {
-    this.producto.tareas.push({ ...this.tarea });
+    // Clonamos la plantilla y borramos id
+    const nueva = { ...this.tarea };
+    delete (nueva as any).id;
+    this.producto.tareas.push(nueva);
   }
 
   removeTarea(tarea: Tarea) {

@@ -26,11 +26,11 @@ public class GlobalExceptionHandler {
     /**
      * Ejemplo de cómo atrapar cualquier otra excepción no controlada
      */
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Object> handleAllOtherExceptions(Exception ex) {
-        String mensaje = "Ocurrió un error interno. Contacte al administrador.";
-        return Response.response(HttpStatus.INTERNAL_SERVER_ERROR, mensaje, null);
-    }
+    // @ExceptionHandler(Exception.class)
+    // public ResponseEntity<Object> handleAllOtherExceptions(Exception ex) {
+    // String mensaje = "Ocurrió un error interno. Contacte al administrador.";
+    // return Response.response(HttpStatus.INTERNAL_SERVER_ERROR, mensaje, null);
+    // }
 
     @ExceptionHandler(ProductoNotFoundException.class)
     public ResponseEntity<Object> handleProductoNotFound(ProductoNotFoundException ex) {

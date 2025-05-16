@@ -4,11 +4,12 @@ import { ProductosService } from "./productos.service";
 import { ModalService } from "../modal/modal.service";
 import { CommonModule } from "@angular/common";
 import { RouterModule } from "@angular/router";
+import { PaginationComponent } from "../pagination/pagination.component";
 
 @Component({
   selector: "app-productos",
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, PaginationComponent],
   templateUrl: "productos.component.html",
   styleUrl: "productos.component.css",
 })

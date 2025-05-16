@@ -1,28 +1,59 @@
 <div *ngIf="cliente">
-    <div class="botones">
-        <h2>{{
-            cliente && cliente.id ? "Clienteo N° " + cliente.id : "Nuevo Cliente"
-            }}</h2>
-        <div>
-            <button (click)="save()" class="btn btn-success" [disabled]="form.invalid">
-                Guardar
-            </button>
-            <button (click)="goBack()" class="btn btn-danger">Cancelar</button>
-        </div>
+  <h2>{{ cliente.id ? 'Editar Cliente' : 'Nuevo Cliente' }}</h2>
+
+  <form #form="ngForm" novalidate class="editBox">
+    <!-- Nombre / Razon Social -->
+    <div class="form-group">
+      <label for="nombre">Nombre:</label>
+      <input
+        id="nombre"
+        name="nombre"
+        type="text"
+        class="form-control"
+        [(ngModel)]="cliente.nombre"
+        required
+        minlength="3"
+        #nombreModel="ngModel"
+      />
+      <div *ngIf="nombreModel.invalid && (nombreModel.dirty || nombreModel.touched)" class="text-danger">
+        <div *ngIf="nombreModel.errors?.['required']">El nombre es obligatorio.</div>
+        <div *ngIf="nombreModel.errors?.['minlength']">Mínimo 3 caracteres.</div>
+      </div>
     </div>
-    <form #form="ngForm">
-        <div class="form-group editBox">
-            <label for="name">Nombre:</label>
-            <input name="name" placeholder="Razón Social" class="form-control" [(ngModel)]="cliente.nombre" required
-                #name="ngModel" />
-            <div *ngIf="name.invalid && (name.dirty || name.touched)" class="alert">
-                <div *ngIf="name.errors?.['required']">
-                    El nombre del cliente es requerido.
-                </div>
-            </div>
-            <label for="code">CUIT:</label>
-            <input maxlength="10" minlength="10" name="code" placeholder="CUIT" class="form-control"
-                [(ngModel)]="cliente.cuit" required />
+
+    <!-- CUIT -->
+    <div class="form-group mt-2">
+      <label for="cuit">CUIT:</label>
+      <input
+        id="cuit"
+        name="cuit"
+        type="text"
+        class="form-control"
+        [(ngModel)]="cliente.cuit"
+        required
+        pattern="^[0-9]*$"
+        minlength="11"
+        maxlength="11"
+        #cuitModel="ngModel"
+      />
+      <div *ngIf="cuitModel.invalid && (cuitModel.dirty || cuitModel.touched)" class="text-danger">
+        <div *ngIf="cuitModel.errors?.['required']">El CUIT es obligatorio.</div>
+        <div *ngIf="cuitModel.errors?.['pattern']">Solo dígitos (0–9).</div>
+        <div *ngIf="cuitModel.errors?.['minlength'] || cuitModel.errors?.['maxlength']">
+          Debe tener exactamente 11 dígitos.
         </div>
-    </form>
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <button
+        class="btn btn-success"
+        [disabled]="form.invalid"
+        (click)="save()"
+      >
+        Guardar Cliente
+      </button>
+      <button class="btn btn-secondary" (click)="goBack()">Cancelar</button>
+    </div>
+  </form>
 </div>
