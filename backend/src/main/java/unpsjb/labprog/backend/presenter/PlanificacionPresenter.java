@@ -26,6 +26,11 @@ public class PlanificacionPresenter {
     @Autowired
     PlanificacionService service;
 
+    @RequestMapping(method = RequestMethod.GET)
+    public ResponseEntity<Object> findAll() {
+        return Response.ok(service.findAll());
+    }
+
     /**
      * Planifica un producto en un taller a partir de una fecha base.
      * 

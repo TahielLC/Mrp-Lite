@@ -1,6 +1,9 @@
 package unpsjb.labprog.backend.business;
 
-import java.sql.Time;
+import java.sql.Timestamp;
+
+//import java.sql.Time;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -128,8 +131,8 @@ public class PlanificacionService {
             Planificacion p = new Planificacion();
             p.setEquipo(mejor);
             p.setTarea(tarea);
-            p.setInicio(Time.valueOf(mejorStart.toLocalTime()));
-            p.setFin(Time.valueOf(mejorFinish.toLocalTime()));
+            p.setInicio(Timestamp.valueOf(mejorStart));
+            p.setFin(Timestamp.valueOf(mejorFinish));
             resultado.add(p);
 
             // 4) Actualizar estados

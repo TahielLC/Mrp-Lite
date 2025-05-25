@@ -1,6 +1,7 @@
 package unpsjb.labprog.backend.model;
 
-import java.sql.Time;
+//import java.sql.Time;
+import java.sql.Timestamp;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -22,9 +23,9 @@ public class Planificacion {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
-    Time inicio;
+    Timestamp inicio;
 
-    Time fin;
+    Timestamp fin;
 
     @ManyToOne
     Equipo equipo;
