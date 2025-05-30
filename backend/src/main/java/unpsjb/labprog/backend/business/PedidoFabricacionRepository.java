@@ -4,6 +4,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import unpsjb.labprog.backend.model.PedidoFabricacion;
 
-public interface PedidoFabricacionRepository extends JpaRepository<PedidoFabricacion, Integer> {
+public interface PedidoFabricacionRepository extends JpaRepository<PedidoFabricacion, Long> {
 
 }

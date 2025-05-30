@@ -22,7 +22,7 @@ public class PedidoFabricacionService {
         return result;
     }
 
-    public PedidoFabricacion findById(int id) {
+    public PedidoFabricacion findById(long id) {
         return repository.findById(id).orElse(null);
     }
 

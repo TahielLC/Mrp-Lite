@@ -10,7 +10,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import unpsjb.labprog.backend.model.Equipo;
+import unpsjb.labprog.backend.model.Hueco;
+import unpsjb.labprog.backend.model.PedidoFabricacion;
 import unpsjb.labprog.backend.model.Planificacion;
 import unpsjb.labprog.backend.model.Producto;
 import unpsjb.labprog.backend.model.Taller;
@@ -35,6 +39,9 @@ public class PlanificacionService {
 
     @Autowired
     private TallerRepository tallerRepo;
+
+    @Autowired
+    private PedidoFabricacionRepository pedidoRepo;
 
     public List<Planificacion> findAll() {
         List<Planificacion> result = new ArrayList<>();
@@ -141,6 +148,116 @@ public class PlanificacionService {
         }
 
         return resultado;
+    }
+
+    @Transactional
+    public List<Planificacion> planificarPedidoEnTaller(
+            PedidoFabricacion pedidoParam,
+            Long tallerId,
+            LocalDateTime fechaBase) {
+        Logger logger = Logger.getLogger(getClass().getName());
+
+        // 1) Validaciones y carga de entidades
+
+        // 1) Recupero el pedido de la BBDD en una nueva variable
+        PedidoFabricacion pedido = pedidoRepo.findById(pedidoParam.getId())
+                .orElseThrow(() -> new RuntimeException("Pedido no existe"));
+
+        Taller taller = tallerRepo.findById(tallerId)
+                .orElseThrow(() -> new RuntimeException("Taller no existe"));
+
+        // 2) Descomponer el pedido en tareas (multiplicando por cantidad)
+        Producto producto = pedido.getProductos();
+
+        Tarea plantilla = producto.getTareas().stream()
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Producto sin tareas"));
+
+        List<Tarea> tareas = IntStream.range(0, pedido.getCantidad())
+                .mapToObj(i -> plantilla)
+                .collect(Collectors.toList());
+
+        // 3) Calcular huecos
+        List<Equipo> equipos = new ArrayList<>(taller.getEquipos());
+
+        Map<Long, List<Hueco>> huecosPorEquipo = HuecoManager.getInstance().calcularHuecosEquipos(equipos, fechaBase);
+
+        // → Aquí solo listamos los huecos
+        logger.info("=== Lista de huecos iniciales por equipo ===");
+        huecosPorEquipo.forEach((eqId, huecos) -> {
+            logger.info("Equipo " + eqId + ":");
+            huecos.forEach(h -> {
+                logger.info("  [" + h.getInicio() + " – " + h.getFin() + "]");
+            });
+        });
+        logger.info("============================================");
+
+        // 4) Asignar cada tarea al mejor hueco disponible
+        List<Planificacion> resultado = new ArrayList<>();
+        for (Tarea tarea : tareas) {
+            // 4.1) Filtrar sólo huecos de equipos del tipo requerido
+            List<Hueco> candidatos = huecosPorEquipo.values().stream()
+                    .flatMap(List::stream)
+                    .filter(h -> h.getEquipo().getTipoEquipo()
+                            .equals(tarea.getTipoEquipo()))
+                    .collect(Collectors.toList());
+
+            if (candidatos.isEmpty()) {
+                throw new RuntimeException("No hay huecos para tipo "
+                        + tarea.getTipoEquipo().getNombre());
+            }
+
+            // 4.2) Para cada hueco, comprueba si cabe la tarea en él
+            Hueco mejorHueco = null;
+            LocalDateTime mejorFinish = null;
+            for (Hueco h : candidatos) {
+                long durMinutos = (long) Math.ceil(
+                        (double) tarea.getTiempo() / h.getEquipo().getCapacidad());
+                LocalDateTime start = h.getInicio();
+                LocalDateTime finish = start.plusMinutes(durMinutos);
+                if (finish.isBefore(h.getFin())) {
+                    if (mejorHueco == null || finish.isBefore(mejorFinish)) {
+                        mejorHueco = h;
+                        mejorFinish = finish;
+                    }
+                }
+
+            }
+            if (mejorHueco == null) {
+                throw new RuntimeException("No cabe la tarea "
+                        + tarea.getNombre() + " en ningún hueco.");
+            }
+
+            // 4.3) Crear la Planificacion
+            Planificacion p = new Planificacion();
+            p.setEquipo(mejorHueco.getEquipo());
+            p.setTarea(tarea);
+            p.setInicio(Timestamp.valueOf(mejorHueco.getInicio()));
+            p.setFin(Timestamp.valueOf(mejorFinish));
+            p.setPedido(pedido);
+            resultado.add(p);
+
+            // 4.4) Actualizar el hueco utilizado:
+            // - Si quedó espacio antes de la tarea, fregmentarlo
+            // - Si quedó espacio después, crear un nuevo hueco
+            List<Hueco> list = huecosPorEquipo.get(mejorHueco.getEquipo().getId());
+            list.remove(mejorHueco);
+            if (mejorHueco.getInicio().isBefore(p.getInicio().toLocalDateTime())) {
+                list.add(new Hueco(
+                        mejorHueco.getEquipo(),
+                        mejorHueco.getInicio(),
+                        p.getInicio().toLocalDateTime()));
+            }
+            if (mejorFinish.isBefore(mejorHueco.getFin())) {
+                list.add(new Hueco(
+                        mejorHueco.getEquipo(),
+                        mejorFinish,
+                        mejorHueco.getFin()));
+            }
+        }
+
+        // 5) Persistir y devolver
+        return planifRepo.saveAll(resultado);
     }
 
 }

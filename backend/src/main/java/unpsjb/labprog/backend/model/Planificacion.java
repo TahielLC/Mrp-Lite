@@ -33,6 +33,12 @@ public class Planificacion {
     @ManyToOne
     Tarea tarea;
 
+    /** Relación al pedido de fabricación */
+    // Esta es la relacion que se agrego
+    @ManyToOne
+    @JoinColumn(name = "pedido_fabricacion_id", nullable = true)
+    private PedidoFabricacion pedido;
+
     /** La orden de trabajo a la que pertenece */
     @ManyToOne
     @JoinColumn(name = "orden_trabajo_id")

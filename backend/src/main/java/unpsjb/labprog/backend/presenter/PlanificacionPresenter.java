@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import unpsjb.labprog.backend.Response;
 import unpsjb.labprog.backend.business.PlanificacionService;
 import unpsjb.labprog.backend.business.ProductoNotFoundException;
+import unpsjb.labprog.backend.model.PedidoFabricacion;
 import unpsjb.labprog.backend.model.Planificacion;
 
 @RestController
@@ -56,6 +57,42 @@ public class PlanificacionPresenter {
         } catch (ProductoNotFoundException ex) {
             return Response.notImplemented("El producto no existe");
         } catch (RuntimeException ex) {
+            return Response.error(null, ex.getMessage());
+        }
+    }
+
+    /**
+     * Planificación de un pedido de fabricación (PE) en un taller,
+     * generando todas las Planificacion necesarias a partir de fecha base.
+     * 
+     * Ejemplo de URL:
+     * POST /planificacion/pedido/123/taller/45?fechaBase=29/05/2025
+     */
+    @RequestMapping(value = "/pedido/{pedidoId}/taller/{tallerId}", method = RequestMethod.POST)
+    public ResponseEntity<Object> planificarPedido(
+            @PathVariable Long pedidoId,
+            @PathVariable Long tallerId,
+            @RequestParam("fechaBase") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fechaBase) {
+        try {
+            // Creamos un objeto mínimo con el ID para pasar al servicio
+            PedidoFabricacion pedidoParam = new PedidoFabricacion();
+            pedidoParam.setId(pedidoId);
+
+            // Convertimos la fecha base a LocalDateTime a medianoche
+            LocalDateTime inicioGlobal = fechaBase.atStartOfDay();
+
+            // Llamamos al algoritmo de planificación de pedido
+            List<Planificacion> resultados = service
+                    .planificarPedidoEnTaller(pedidoParam, tallerId, inicioGlobal);
+
+            // Devolvemos la lista y mensaje de éxito
+            return Response.ok(
+                    resultados,
+                    "Producto planificado pronta entrega en taller correctamente");
+        }
+
+        catch (RuntimeException ex) {
+            // Cualquier otro fallo
             return Response.error(null, ex.getMessage());
         }
     }
