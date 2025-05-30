@@ -66,8 +66,6 @@ public class HuecoManager {
                 cursor = pFin;
             }
 
-            // 3) Finalmente, un hueco "infinito" tras la última tarea
-            huecos.add(new Hueco(e, cursor, LocalDateTime.MAX));
             huecosPorEquipo.put(e.getId(), huecos);
         }
 

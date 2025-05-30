@@ -201,12 +201,11 @@ public class PlanificacionService {
                     .filter(h -> h.getEquipo().getTipoEquipo()
                             .equals(tarea.getTipoEquipo()))
                     .collect(Collectors.toList());
-
             if (candidatos.isEmpty()) {
-                throw new RuntimeException("No hay huecos para tipo "
-                        + tarea.getTipoEquipo().getNombre());
+                // No hay hueco para esta tarea: la "saltamos"
+                logger.info("No se planifica la tarea '" + tarea.getNombre() + "' porque no hay huecos disponibles.");
+                continue; // pasa a la siguiente tarea sin exception
             }
-
             // 4.2) Para cada hueco, comprueba si cabe la tarea en él
             Hueco mejorHueco = null;
             LocalDateTime mejorFinish = null;
