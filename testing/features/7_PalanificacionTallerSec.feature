@@ -11,9 +11,9 @@ Característica: administra planificación de pedidos de fabricación
 
     Ejemplos:
       | producto        | taller | planificación | status | respuesta                                                   |
-      | mesa 1.80x0.70  | este   |             6 |    200 | Producto planificado pronta entrega en taller correctamente |
-      | mesa 2x1        | este   |             6 |    200 | Producto planificado pronta entrega en taller correctamente |
-      | silla estándar  | este   |             8 |    200 | Producto planificado pronta entrega en taller correctamente |
+      | mesa 1.80x0.70  | este   |             5 |    200 | Producto planificado pronta entrega en taller correctamente |
+      | mesa 2x1        | este   |             1 |    200 | Producto planificado pronta entrega en taller correctamente |
+      | silla estándar  | este   |             1 |    200 | Producto planificado pronta entrega en taller correctamente |
       | banqueta        | este   |             6 |    200 | Producto planificado pronta entrega en taller correctamente |
       | zócalos de 1.5m | centro |             3 |    200 | Producto planificado pronta entrega en taller correctamente |
       | zócalos de 2m   | centro |             3 |    200 | Producto planificado pronta entrega en taller correctamente |

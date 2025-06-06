@@ -2,6 +2,7 @@ package unpsjb.labprog.backend.presenter;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -44,5 +45,45 @@ public class PedidoFabricacionPresenter {
                 saved,
                 "Pedido de fabricación generado correctamente");
     }
-
+    /*
+     * // ——————————————————————————————————————————————————————————————
+     * // 1) GET por ID: /pedidos/{id}
+     * // ——————————————————————————————————————————————————————————————
+     * 
+     * @RequestMapping(value = "/{id}", method = RequestMethod.GET)
+     * public ResponseEntity<Object> findById(@PathVariable("id") Long id) {
+     * PedidoFabricacion pedido = service.findById(id);
+     * if (pedido == null) {
+     * return Response.notFound("Pedido con id " + id + " no existe");
+     * }
+     * return Response.ok(pedido);
+     * }
+     * 
+     * // ——————————————————————————————————————————————————————————————
+     * // 2) GET por CUIT y fechaEntrega: /pedidos/cliente/{cuit}/fecha/{fecha}
+     * //
+     * // El step de Cucumber espera algo como:
+     * // GET /pedidos/cliente/1000000001/fecha/2023-05-29
+     * // donde “fecha” se envía en formato yyyy-MM-dd.
+     * // ——————————————————————————————————————————————————————————————
+     * 
+     * @RequestMapping(value = "/cliente/{cuit}/fecha/{fecha}", method =
+     * RequestMethod.GET)
+     * public ResponseEntity<Object> findByClienteAndFecha(
+     * 
+     * @PathVariable("cuit") Long cuit,
+     * 
+     * @PathVariable("fecha") String fecha) {
+     * // Asumo que tu servicio tiene un método que filtra por cliente.cuit y por
+     * // fechaEntrega
+     * PedidoFabricacion pedido = service
+     * .findByClienteCuitAndFechaEntrega(cuit, fecha);
+     * if (pedido == null) {
+     * return Response.notFound(
+     * "No existe pedido para el cliente con CUIT=" + cuit +
+     * " y fechaEntrega=" + fecha);
+     * }
+     * return Response.ok(pedido);
+     * }
+     */
 }

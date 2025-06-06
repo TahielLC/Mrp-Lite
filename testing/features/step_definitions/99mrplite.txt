@@ -1,0 +1,121 @@
+const assert = require('assert');
+const common = require('./common');
+const { Given, When, Then } = require('@cucumber/cucumber');
+
+// TALLERES
+
+Given('que se ingresa el nuevo taller con {string} y {string}', function (codigo, nombre) {
+  this.taller = { nombre, codigo };
+});
+
+Given('que existe el taller {string}', function (codigo) {
+  this.taller = common.get(`taller/codigo/${codigo}`);
+});
+
+When('presiono el botón de guardar taller', function () {
+  common.post('taller', this.taller);
+});
+
+When('presiono el botón de actualizar taller', function () {
+  common.put('taller', this.taller);
+});
+
+// EQUIPOS
+
+Given('se agrega el equipo {string} del tipo {string} y {float}', function (codigo, tipo, capacidad) {
+  this.taller.equipos.push({
+    codigo: codigo,
+    capacidad: capacidad,
+    tipo: { nombre: tipo }
+  });
+});
+
+// CLIENTES
+
+Given('que se ingresa el cliente con {string} y {int}', function (razonSocial, cuit) {
+  this.cliente = { razonSocial, cuit };
+});
+
+When('presiono el botón de guardar cliente', function () {
+  common.post('cliente', this.cliente);
+});
+
+// PRODUCTO
+
+Given('se ingresa un nuevo producto con nombre {string}', function (nombre) {
+  this.producto = { nombre: nombre, tareas: [] };
+});
+
+Given('el producto con nombre {string}', function (nombre) {
+  this.producto = common.get(`producto/nombre/${nombre}`);
+});
+
+Given('se fabrica haciendo la siguiente lista de tareas', function (tareasDT) {
+  let tareas = tareasDT.hashes().map(
+    t => ({
+      nombreTarea: t.nombreTarea,
+      orden: t.orden,
+      tiempo: t.tiempo,
+      tipoEquipo: { nombre: t.tipoEquipo }
+    })
+  );
+
+  this.producto.tareas = tareas;
+});
+
+When('presiono el botón de guardar producto', function () {
+  common.post('producto', this.producto);
+});
+
+// PEDIDOS
+
+When('se solicita generar un pedido para ese cliente fecha de pedido {string} para entregar en la fecha {string} la cantidad de {int} del producto', function (fechaPedido, fechaEntrega, cantidad) {
+  let pedido = {
+    fecha_pedido: fechaPedido,
+    fecha_entrega: fechaEntrega,
+    cantidad: cantidad,
+    producto: this.producto,
+    cliente: this.cliente
+  }
+  common.post('pedidoFabricacion', pedido);
+});
+
+Given('que existe el pedido para el cliente {string} con fecha de entrega {string}', function (cuit, fecha) {
+  this.pedido = common.get(`pedidoFabricacion/cliente/${cuit}/fecha/${fecha}`);
+});
+
+// PLANIFICACION
+
+Given('el criterio de selección es alfabeticamente por código', function () { return true; });
+
+When('se solicita planificar el producto en el taller el día {string}', function (fecha) {
+  this.planificaciones = common.post(`planificacion/fecha/${fecha}/producto/${this.producto.nombre}/taller/${this.taller.codigo}`);
+});
+
+When('se solicita planificar el producto el día {string}', function (fecha) {
+  this.planificaciones = common.post(`planificacion/fecha/${fecha}/producto/${this.producto.nombre}`);
+});
+
+When('se solicita planificar el pedido el día {string}', function (fecha) {
+  this.planificaciones = common.post(`planificacion/fecha/${fecha}/pedido/${this.pedido.id}`);
+});
+
+Then('se generaron las siguientes planificaciones', function (planificacionesDT) {
+  let actual = this.planificaciones.map(
+    p => ({
+      inicio: p.inicio, // Formatear
+      fin: p.fin,       // Formatear
+      equipo: p.equipo.codigo,
+      tarea: p.tarea.nombre      
+    })
+  ).sort();
+
+  let expected = planificacionesDT.hashes().sort();
+
+  assert.notStrictEqual(actual, expected);
+});
+
+Then('se generaron {int} planificaciones para el equipo {string}', function (cantidad, codigoEquipo) {
+  let cantidadGenerada = this.planificaciones.filter(p => p.tipoEquipo.codigo == codigoEquipo).lenght;
+  assert.strictEqual(cantidad, cantidadGenerada);
+});

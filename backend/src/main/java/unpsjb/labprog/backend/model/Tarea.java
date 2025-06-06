@@ -30,12 +30,4 @@ public class Tarea {
     @ManyToOne
     private TipoEquipo tipoEquipo;
 
-    // Constructor de copia
-    public Tarea(Tarea original) {
-        this.id = null; // para que JPA genere uno nuevo
-        this.nombre = original.nombre;
-        this.orden = original.orden;
-        this.tiempo = original.tiempo;
-        this.tipoEquipo = original.tipoEquipo;
-    }
 }
