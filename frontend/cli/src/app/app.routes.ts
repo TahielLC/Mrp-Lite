@@ -10,6 +10,7 @@ import { ProductosComponent } from "./productos/productos.component";
 import { ProductosDetailComponent } from "./productos/productos-detail.component";
 import { PedidosComponent } from "./pedidos/pedidos.component";
 import { PedidosDetailComponent } from "./pedidos/pedidos-detail.component";
+import { VisualizarComponent } from "./visualizar/visualizarPlanificacion.component";
 
 let pageTitle: string = "MRP Lite -";
 
@@ -49,5 +50,16 @@ export const routes: Routes = [
     path: "pedidos/:id",
     component: PedidosDetailComponent,
     title: `${pageTitle} Pedido`,
+  },
+  //visualizar
+  {
+    path: "planificacion",
+    component: VisualizarComponent,
+    title: "MRP Lite - Planificación Gantt",
+  },
+  {
+    path: "visualizar",
+    component: VisualizarComponent,
+    title: "MRP Lite – Visualizar Gantt",
   },
 ];

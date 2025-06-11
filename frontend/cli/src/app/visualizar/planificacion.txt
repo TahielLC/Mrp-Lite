@@ -1,8 +1,0 @@
-export interface Planificacion {
-  id: number;
-  inicio: string; // o Date
-  fin: string; // o Date
-  equipo: { id: number; codigo: string };
-  tarea: { id: number; nombre: string; orden: number };
-  ordenTrabajo: { id: number }; // si lo devuelves
-}

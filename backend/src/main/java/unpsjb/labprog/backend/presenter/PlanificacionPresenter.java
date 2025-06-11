@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +23,7 @@ import unpsjb.labprog.backend.model.Planificacion;
 
 @RestController
 @RequestMapping("/planificacion")
+@CrossOrigin(origins = "http://localhost:4200")
 public class PlanificacionPresenter {
 
     @Autowired
@@ -30,6 +32,22 @@ public class PlanificacionPresenter {
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<Object> findAll() {
         return Response.ok(service.findAll());
+    }
+
+    /**
+     * GET /planificacion/pedido/{pedidoId}/taller/{tallerId}
+     * Devuelve las planificaciones ya creadas para ese pedido y taller.
+     */
+    @RequestMapping(value = "/pedido/{pedidoId}/taller/{tallerId}", method = RequestMethod.GET)
+    public ResponseEntity<Object> getPlanificacionesDePedido(
+            @PathVariable Long pedidoId,
+            @PathVariable Long tallerId) {
+        try {
+            List<Planificacion> planis = service.findByPedidoAndTaller(pedidoId, tallerId);
+            return Response.ok(planis, "Planificaciones obtenidas correctamente");
+        } catch (RuntimeException ex) {
+            return Response.error(null, ex.getMessage());
+        }
     }
 
     /**

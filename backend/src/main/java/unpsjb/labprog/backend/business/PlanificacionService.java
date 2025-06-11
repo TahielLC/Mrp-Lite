@@ -63,6 +63,13 @@ public class PlanificacionService {
     }
 
     /**
+     * Recupera planificaciones ya generadas para un pedido y un taller.
+     */
+    public List<Planificacion> findByPedidoAndTaller(Long pedidoId, Long tallerId) {
+        return planifRepo.findByPedidoAndTaller(pedidoId, tallerId);
+    }
+
+    /**
      * Genera y guarda la planificación de un producto en un taller,
      * empezando en la fecha indicada.
      */
