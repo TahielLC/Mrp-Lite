@@ -28,57 +28,59 @@ public class HuecoManager {
     }
 
     /**
-     * Calcula y devuelve los huecos libres de cada equipo en el taller.
-     *
-     * @param equipos lista de equipos del taller.
-     * @param hoy     fecha/hora de inicio ("now" o fechaBase del pedido)
-     * @return Mapa equipoId -> lista de Hueco
+     * Calcula huecos libres de cada equipo entre 'hoy' y 'fechaFin'.
      */
     public Map<Long, List<Hueco>> calcularHuecosEquipos(
-            List<Equipo> equipos, LocalDateTime hoy) {
+            List<Equipo> equipos,
+            LocalDateTime hoy,
+            LocalDateTime fechaFin) {
 
         Map<Long, List<Hueco>> huecosPorEquipo = new HashMap<>();
 
         for (Equipo e : equipos) {
-            // 1) Obtener TODAS las planificaciones del equipo, ordenadas por inicio:
-            List<Planificacion> planis = e.getPlanificaciones()
-                    .stream()
+            List<Planificacion> planis = e.getPlanificaciones().stream()
                     .sorted(Comparator.comparing(Planificacion::getInicio))
                     .collect(Collectors.toList());
 
             List<Hueco> huecos = new ArrayList<>();
-            // En lugar de “cursor = hoy”, arrancamos en la fecha mínima entre
-            // “hoy” y el inicio de la primera planificación:
+            // El cursor comienza en 'hoy' o antes si hay planis anteriores
             LocalDateTime cursor = hoy;
             if (!planis.isEmpty()) {
                 LocalDateTime primeraInicio = planis.get(0).getInicio().toLocalDateTime();
-                // Si alguna planificación ya empezó antes de “hoy”, arranca desde esa fecha,
-                // porque ahí podría haber huecos libres antes de “hoy” que se aprovecharían:
                 if (primeraInicio.isBefore(cursor)) {
                     cursor = primeraInicio;
                 }
             }
 
-            // 2) Recorremos cada planificación como antes, “creando huecos” entre cursor y
-            // pInicio
+            // Creamos huecos entre planis
             for (Planificacion p : planis) {
                 LocalDateTime pInicio = p.getInicio().toLocalDateTime();
                 LocalDateTime pFin = p.getFin().toLocalDateTime();
 
-                if (pInicio.isAfter(cursor)) {
-                    huecos.add(new Hueco(e, cursor, pInicio));
+                if (pInicio.isAfter(cursor) && cursor.isBefore(fechaFin)) {
+                    // Hueco [cursor, min(pInicio, fechaFin)]
+                    LocalDateTime finHueco = pInicio.isBefore(fechaFin) ? pInicio : fechaFin;
+                    huecos.add(new Hueco(e, cursor, finHueco));
                 }
                 if (pFin.isAfter(cursor)) {
                     cursor = pFin;
                 }
+                if (cursor.isAfter(fechaFin)) {
+                    // Ya estamos más allá de la fechaFin: no más huecos
+                    cursor = fechaFin;
+                    break;
+                }
             }
 
-            // 3) Después de iterar todas las planificaciones, queda un hueco hasta infinito
-            huecos.add(new Hueco(e, cursor, LocalDateTime.MAX));
+            // Residual: si cursor < fechaFin, hay un hueco final [cursor, fechaFin]
+            if (cursor.isBefore(fechaFin)) {
+                huecos.add(new Hueco(e, cursor, fechaFin));
+            }
+
             huecosPorEquipo.put(e.getId(), huecos);
         }
 
-        // Actualizar cache si lo necesitas
+        // (opcional) actualizar cache
         cacheHuecos.clear();
         cacheHuecos.putAll(huecosPorEquipo);
         return huecosPorEquipo;

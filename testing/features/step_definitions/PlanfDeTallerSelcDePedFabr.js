@@ -81,7 +81,28 @@ Given(
     console.log(`    Reformateada a dd/MM/yyyy: ${this.fechaBase}`);
   }
 );
+// El resto de los steps quedan igual:
+Given("el {string} nombre EDF", function (tallerCodigo) {
+  console.log(`\n=== Given taller="${tallerCodigo}" ===`);
+  const res = realizarPeticion(
+    "GET",
+    `http://mrpbackend:8080/talleres/codigo/${encodeURIComponent(tallerCodigo)}`
+  );
+  assert.strictEqual(res.status, 200, `Taller "${tallerCodigo}" no existe`);
+  this.tallerId = res.data.id;
+});
 
+Given(
+  "tomando como base de planificación la fecha {string} del pedido EDF",
+  function (fechaBase) {
+    console.log(`\n=== Given fechaBase="${fechaBase}" ===`);
+    const iso = fechaBase.replace(/"/g, ""); // "2023-05-29"
+    const [year, month, day] = iso.split("-"); // ["2023","05","29"]
+    this.fechaBase = `${day}/${month}/${year}`; // "29/05/2023"
+    console.log(`    Reformateada a dd/MM/yyyy: ${this.fechaBase}`);
+  }
+);
+//// When para pronta entrega
 When("se solicita planificar con esquema de pronta entrega", function () {
   console.log(
     `\n=== When planificar pedido=${this.pedidoId} taller=${this.tallerId} base=${this.fechaBase} ===`
@@ -94,12 +115,23 @@ When("se solicita planificar con esquema de pronta entrega", function () {
   this.response = realizarPeticion("POST", url);
 });
 
+// ** NUEVO ** When para entrega tardía (EDF)
+When("se solicita planificar con entrega tardía EDF", function () {
+  console.log(
+    `\n=== When entrega tardía EDF pedido=${this.pedidoId} taller=${this.tallerId} fechaEntrega=${this.fechaBase} ===`
+  );
+  const url =
+    `http://mrpbackend:8080/planificacion/` +
+    `pedido/${this.pedidoId}/` +
+    `taller/${this.tallerId}/late` +
+    `?fechaEntrega=${encodeURIComponent(this.fechaBase)}`;
+  this.response = realizarPeticion("POST", url);
+});
+
+// Then compartido (puede validar ambos casos)
 Then(
   "se obtiene la {string} con {int} y {string}",
   function (planificacionEsperada, statusCode, mensajeEsperado) {
-    // console.log(
-    //   `\n=== Then planificacionEsperada=${planificacionEsperada}, status=${statusCode}, mensaje="${mensajeEsperado}" ===`
-    // );
     assert.strictEqual(this.response.status, statusCode);
     assert.strictEqual(this.response.message, mensajeEsperado);
 
@@ -114,6 +146,6 @@ Then(
     }
 
     console.log("\n🔍 Planificaciones generadas:");
-    //console.log(JSON.stringify(this.response.data, null, 2));
+    // console.log(JSON.stringify(this.response.data, null, 2));
   }
 );

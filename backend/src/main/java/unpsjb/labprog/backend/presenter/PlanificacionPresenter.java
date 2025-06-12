@@ -9,7 +9,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PathVariable;
-
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -111,6 +111,39 @@ public class PlanificacionPresenter {
 
         catch (RuntimeException ex) {
             // Cualquier otro fallo
+            return Response.error(null, ex.getMessage());
+        }
+    }
+
+    /**
+     * Planificación “entrega tardía” (EDF) de un pedido en un taller.
+     * Las tareas se agendan en orden inverso desde la fecha de entrega hacia atrás.
+     *
+     * Ejemplo de URL:
+     * POST /planificacion/pedido/123/taller/45/late?fechaEntrega=29/05/2023
+     */
+    @PostMapping(value = "/pedido/{pedidoId}/taller/{tallerId}/late", produces = "application/json")
+    public ResponseEntity<Object> planificarPedidoLate(
+            @PathVariable Long pedidoId,
+            @PathVariable Long tallerId,
+            @RequestParam("fechaEntrega") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fechaEntrega) {
+        try {
+            // Creamos el objeto mínimo PedidoFabricacion
+            // Convertir LocalDate a LocalDateTime a medianoche
+            LocalDateTime fechaEntregaInicio = fechaEntrega.atStartOfDay();
+
+            PedidoFabricacion pedidoParam = new PedidoFabricacion();
+            pedidoParam.setId(pedidoId);
+
+            // Llamamos al algoritmo “late” del servicio
+            List<Planificacion> planis = service
+                    .planificarPedidoLateEnTaller(pedidoParam, tallerId, fechaEntregaInicio);
+
+            return Response.ok(planis,
+                    "Producto planificado entrega tardía correctamente");
+        } catch (ProductoNotFoundException ex) {
+            return Response.notImplemented("El producto no existe");
+        } catch (RuntimeException ex) {
             return Response.error(null, ex.getMessage());
         }
     }

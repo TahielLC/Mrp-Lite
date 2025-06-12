@@ -5,14 +5,17 @@ import java.sql.Timestamp;
 //import java.sql.Time;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Collections;
+//import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -21,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import unpsjb.labprog.backend.model.Equipo;
+import unpsjb.labprog.backend.model.Estado;
 import unpsjb.labprog.backend.model.Hueco;
 import unpsjb.labprog.backend.model.PedidoFabricacion;
 import unpsjb.labprog.backend.model.Planificacion;
@@ -165,230 +169,257 @@ public class PlanificacionService {
 
         Logger logger = Logger.getLogger(getClass().getName());
 
-        // 1) Validaciones y carga de entidades
+        // 1) Cargar pedido y taller
         PedidoFabricacion pedido = pedidoRepo.findById(pedidoParam.getId())
                 .orElseThrow(() -> new RuntimeException("Pedido no existe"));
 
         Taller taller = tallerRepo.findById(tallerId)
                 .orElseThrow(() -> new RuntimeException("Taller no existe"));
 
-        Producto producto = pedido.getProductos();
-
-        // 2) Descomponer el pedido en todas sus tareas, ordenadas por Tarea::orden
-        List<Tarea> tareasBase = producto.getTareas()
-                .stream()
+        // 2) Preparar lista de tareas duplicadas por unidad
+        List<Tarea> tareasBase = pedido.getProductos().getTareas().stream()
                 .sorted(Comparator.comparingInt(Tarea::getOrden))
                 .collect(Collectors.toList());
-
         int tareasPorUnidad = tareasBase.size();
         int cantidadUnidades = pedido.getCantidad();
-
-        // Construir la lista final “tareas”: primero todas de la unidad 1, luego unidad
-        // 2, etc.
         List<Tarea> tareas = new ArrayList<>();
         for (int u = 0; u < cantidadUnidades; u++) {
-            for (Tarea t : tareasBase) {
-                tareas.add(t);
-            }
+            tareas.addAll(tareasBase);
         }
 
-        logger.info("Total de tareas a planificar: " + tareas.size());
-        // (Debe ser = cantidadUnidades * tareasPorUnidad)
+        // 3) Límites de huecos: desde fechaPedido hasta fechaEntrega
+        LocalDateTime inicioPedido = pedido.getFecha_pedido().toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay();
+        LocalDateTime finEntrega = pedido.getFecha_entrega().toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate().atTime(LocalTime.MAX);
 
-        // 3) Calcular huecos iniciales por equipo, a partir de fechaBase
+        logger.info("Planificando entre " + inicioPedido + " y " + finEntrega);
+
+        // 4) Calcular huecos limitados
         List<Equipo> equipos = new ArrayList<>(taller.getEquipos());
-        // Mapa: equipoId -> lista de Hueco (cada Hueco tiene inicio/fin, dentro de
-        // LocalDateTime.MAX)
-        Map<Long, List<Hueco>> huecosPorEquipo = HuecoManager.getInstance().calcularHuecosEquipos(equipos, fechaBase);
+        Map<Long, List<Hueco>> huecosPorEquipo = HuecoManager.getInstance()
+                .calcularHuecosEquipos(equipos, inicioPedido, finEntrega);
 
-        logger.info("=== Huecos iniciales por equipo ===");
-        huecosPorEquipo.forEach((eqId, listaHuecos) -> {
-            String codigoEquipo = listaHuecos.isEmpty()
-                    ? "(sin huecos para mostrar código)"
-                    : listaHuecos.get(0).getEquipo().getCodigo();
-            logger.info("Equipo ID=" + eqId + " (“" + codigoEquipo + "”):");
-            listaHuecos.forEach(h -> {
-                logger.info("   Hueco: [" + h.getInicio() + " – " + h.getFin() +
-                        "] en “" + h.getEquipo().getCodigo() + "”");
-            });
-        });
-        logger.info("====================================");
-
-        // 4) Preparar lista de Planificacion(final) y estructuras de seguimiento
+        // 5) Inicializar estructuras de seguimiento forward
+        List<LocalDateTime> lastFinishPorUnidad = new ArrayList<>();
+        for (int u = 0; u < cantidadUnidades; u++) {
+            lastFinishPorUnidad.add(inicioPedido);
+        }
+        Map<Equipo, LocalDateTime> lastFinishPorEquipo = new HashMap<>();
+        equipos.forEach(e -> lastFinishPorEquipo.put(e, inicioPedido));
+        Equipo[] equipoPorPos = new Equipo[tareasPorUnidad];
 
         List<Planificacion> resultado = new ArrayList<>();
 
-        // 4.1) lastFinishPorUnidad: para cada unidad, la hora en que terminó la última
-        // tarea
-        List<LocalDateTime> lastFinishPorUnidad = new ArrayList<>();
-        for (int u = 0; u < cantidadUnidades; u++) {
-            lastFinishPorUnidad.add(fechaBase);
-        }
-
-        // 4.2) lastFinishPorEquipo: para cada Equipo, la hora en que quedó libre la
-        // última vez
-        Map<Equipo, LocalDateTime> lastFinishPorEquipo = new HashMap<>();
-        for (Equipo e : equipos) {
-            lastFinishPorEquipo.put(e, fechaBase);
-        }
-
-        // 4.3) Para “forzar” que cada unidad 2,3,... use el mismo Equipo que usó unidad
-        // 1:
-        // Array de longitud tareasPorUnidad.
-        // equipoPorPos[pos] = el Equipo que en unidad 1 ocupó la tarea en posición pos.
-        Equipo[] equipoPorPos = new Equipo[tareasPorUnidad];
-        // Todas las posiciones inicialmente null. Solo se llenan durante la unidadIndex
-        // == 0.
-
-        // 5) Asignar cada tarea (índice i) al mejor hueco disponible
+        // 6) Asignación de tareas
         for (int i = 0; i < tareas.size(); i++) {
             Tarea tarea = tareas.get(i);
+            int unidadIndex = i / tareasPorUnidad;
+            int posEnUnidad = i % tareasPorUnidad;
+            LocalDateTime unidadCursor = lastFinishPorUnidad.get(unidadIndex);
 
-            // 5.1) Determinar a qué unidad (0-based) y a qué posición dentro de la unidad
-            // pertenece
-            int unidadIndex = i / tareasPorUnidad; // 0 para unidad 1, 1 para unidad 2, ...
-            int posEnUnidad = i % tareasPorUnidad; // 0..(tareasPorUnidad-1)
-            LocalDateTime lastFinishDeEstaUnidad = lastFinishPorUnidad.get(unidadIndex);
+            // Filtrar huecos candidatos (igual que antes)...
+            List<Hueco> candidatos = (unidadIndex == 0
+                    ? huecosPorEquipo.values().stream().flatMap(List::stream).collect(Collectors.toList())
+                    : huecosPorEquipo.get(equipoPorPos[posEnUnidad].getId())).stream()
+                    .filter(h -> h.getEquipo().getTipoEquipo().equals(tarea.getTipoEquipo()))
+                    .collect(Collectors.toList());
 
-            // 5.2) Obtener la lista de Huecos Candidatos para esta tarea:
-            // Si es la UNIDAD 1 (unidadIndex == 0), puede tomar cualquier Equipo del tipo
-            // requerido.
-            // Si es unidadIndex > 0, debe usar exactamente el Equipo que se guardó en
-            // equipoPorPos[posEnUnidad].
-            List<Hueco> candidatos;
-            if (unidadIndex == 0) {
-                // -> Filtrar todos los huecos de todos los equipos cuyo tipo coincida
-                candidatos = huecosPorEquipo.values().stream()
-                        .flatMap(List::stream)
-                        .filter(h -> h.getEquipo().getTipoEquipo()
-                                .equals(tarea.getTipoEquipo()))
-                        .collect(Collectors.toList());
-            } else {
-                // -> Solo huecos del Equipo que se registró en la primera unidad
-                Equipo equipoFijo = equipoPorPos[posEnUnidad];
-                if (equipoFijo == null) {
-                    throw new RuntimeException(
-                            "Error interno: no se encontró Equipo para posEnUnidad=" + posEnUnidad);
-                }
-                List<Hueco> huecosEquipoFijo = huecosPorEquipo.get(equipoFijo.getId());
-                if (huecosEquipoFijo == null) {
-                    candidatos = Collections.emptyList();
-                } else {
-                    candidatos = huecosEquipoFijo.stream()
-                            .filter(h -> h.getEquipo().getTipoEquipo()
-                                    .equals(tarea.getTipoEquipo()))
-                            .collect(Collectors.toList());
-                }
-            }
-
-            if (candidatos.isEmpty()) {
-                // No hay huecos válidos para esta tarea → no podemos planificarla
-                logger.info("No se planifica la tarea ‘" + tarea.getNombre() +
-                        "’ (unidad " + (unidadIndex + 1) +
-                        ", pos=" + posEnUnidad + "), no hay huecos disponibles.");
-                continue;
-            }
-
-            // 5.3) Dentro de esos candidatos, buscar el hueco que termine más pronto
-            Hueco mejorHueco = null;
-            LocalDateTime mejorStart = null;
-            LocalDateTime mejorFinish = null;
-
+            Hueco mejor = null;
+            LocalDateTime bestStart = null, bestFinish = null;
             for (Hueco h : candidatos) {
                 Equipo eq = h.getEquipo();
-
-                // 5.3.1) Calcular duración en MINUTOS (ceil) usando tiempo / capacidad
-                long durMinutos = (long) Math.ceil(
-                        (double) tarea.getTiempo() / eq.getCapacidad());
-
-                // 5.3.2) Calcular posibleStart = max( h.inicio, lastFinishDeEstaUnidad,
-                // lastFinishPorEquipo(eq) )
-                LocalDateTime posibleStart = h.getInicio().isAfter(lastFinishDeEstaUnidad)
+                long dur = (long) Math.ceil((double) tarea.getTiempo() / eq.getCapacidad());
+                LocalDateTime start = h.getInicio().isAfter(unidadCursor)
                         ? h.getInicio()
-                        : lastFinishDeEstaUnidad;
-
-                LocalDateTime finEquipoPrevio = lastFinishPorEquipo.get(eq);
-                if (finEquipoPrevio.isAfter(posibleStart)) {
-                    posibleStart = finEquipoPrevio;
+                        : unidadCursor;
+                LocalDateTime equipFree = lastFinishPorEquipo.get(eq);
+                if (equipFree.isAfter(start))
+                    start = equipFree;
+                LocalDateTime finish = start.plusMinutes(dur);
+                if (!finish.isAfter(h.getFin()) &&
+                        (mejor == null || finish.isBefore(bestFinish))) {
+                    mejor = h;
+                    bestStart = start;
+                    bestFinish = finish;
                 }
+            }
 
-                LocalDateTime posibleFinish = posibleStart.plusMinutes(durMinutos);
+            if (mejor != null) {
+                // Se pudo agendar
+                Planificacion p = new Planificacion();
+                p.setEquipo(mejor.getEquipo());
+                p.setTarea(tarea);
+                p.setPedido(pedido);
+                p.setInicio(Timestamp.valueOf(bestStart));
+                p.setFin(Timestamp.valueOf(bestFinish));
+                resultado.add(p);
 
-                // 5.3.3) Verificar que alcance dentro del hueco (es decir, posibleFinish ≤
-                // h.fin)
-                if (!posibleFinish.isAfter(h.getFin())) {
-                    // Si cabe, comprobar si termina antes que el “mejorFinish” actual
-                    if (mejorHueco == null || posibleFinish.isBefore(mejorFinish)) {
-                        mejorHueco = h;
-                        mejorStart = posibleStart;
-                        mejorFinish = posibleFinish;
+                // Recortar hueco y actualizar cursores
+                List<Hueco> lista = huecosPorEquipo.get(mejor.getEquipo().getId());
+                lista.remove(mejor);
+                if (mejor.getInicio().isBefore(bestStart))
+                    lista.add(new Hueco(mejor.getEquipo(), mejor.getInicio(), bestStart));
+                if (bestFinish.isBefore(mejor.getFin()))
+                    lista.add(new Hueco(mejor.getEquipo(), bestFinish, mejor.getFin()));
+
+                lastFinishPorUnidad.set(unidadIndex, bestFinish);
+                lastFinishPorEquipo.put(mejor.getEquipo(), bestFinish);
+
+                if (unidadIndex == 0)
+                    equipoPorPos[posEnUnidad] = mejor.getEquipo();
+            }
+            // Si mejor==null, simplemente no agregamos Planificacion para esa tarea
+        }
+
+        // 7) Persistir todas las planificaciones generadas
+        List<Planificacion> guardadas = planifRepo.saveAll(resultado);
+
+        // 8) Marcar estado del pedido
+        // Si no logramos planificar todas las tareas => NO_PLANIFICABLE
+        if (guardadas.size() < tareas.size()) {
+            pedido.setEstadoPedido(Estado.NO_PLANIFICABLE);
+        } else {
+            pedido.setEstadoPedido(Estado.PLANIFICADO);
+        }
+        pedidoRepo.save(pedido);
+
+        return guardadas;
+    }
+
+    @Transactional
+    public List<Planificacion> planificarPedidoLateEnTaller(
+            PedidoFabricacion pedidoParam,
+            Long tallerId,
+            LocalDateTime fechaEntrega) {
+
+        // 1) Cargar pedido y taller
+        PedidoFabricacion pedido = pedidoRepo.findById(pedidoParam.getId())
+                .orElseThrow(() -> new RuntimeException("Pedido no existe"));
+
+        Taller taller = tallerRepo.findById(tallerId)
+                .orElseThrow(() -> new RuntimeException("Taller no existe"));
+
+        // 2) Preparar lista de tareas repetidas por unidad
+        List<Tarea> tareasBase = pedido.getProductos().getTareas().stream()
+                .sorted(Comparator.comparingInt(Tarea::getOrden))
+                .collect(Collectors.toList());
+        int tareasPorUnidad = tareasBase.size();
+        int cantidadUnidades = pedido.getCantidad();
+        List<Tarea> tareas = new ArrayList<>();
+        for (int u = 0; u < cantidadUnidades; u++) {
+            tareas.addAll(tareasBase);
+        }
+
+        // 3) Calcular huecos libres desde la fecha de pedido
+        LocalDateTime pedidoFechaInicio = pedido.getFecha_pedido().toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay();
+
+        List<Equipo> equipos = new ArrayList<>(taller.getEquipos());
+
+        Map<Long, List<Hueco>> huecosPorEquipo = HuecoManager.getInstance()
+                .calcularHuecosEquipos(equipos, pedidoFechaInicio, fechaEntrega);
+        // 4) Estructuras de control inverso
+        // 4.1) Para cada unidad, el límite máximo de inicio = fechaEntrega
+        List<LocalDateTime> lastStartPorUnidad = new ArrayList<>();
+        for (int u = 0; u < cantidadUnidades; u++) {
+            lastStartPorUnidad.add(fechaEntrega);
+        }
+        // 4.2) Para cada equipo, límite máximo de inicio = fechaEntrega
+        Map<Equipo, LocalDateTime> lastStartPorEquipo = new HashMap<>();
+        equipos.forEach(e -> lastStartPorEquipo.put(e, fechaEntrega));
+
+        List<Planificacion> resultado = new ArrayList<>();
+
+        // 5) Iterar tareas en orden inverso por unidad
+        for (int u = cantidadUnidades - 1; u >= 0; u--) {
+            for (int pos = tareasPorUnidad - 1; pos >= 0; pos--) {
+                int i = u * tareasPorUnidad + pos;
+                Tarea tarea = tareas.get(i);
+
+                LocalDateTime unidadLimit = lastStartPorUnidad.get(u);
+
+                // 5.1) Filtrar huecos de equipos del tipo requerido
+                List<Hueco> candidatos = huecosPorEquipo.values().stream()
+                        .flatMap(List::stream)
+                        .filter(h -> h.getEquipo().getTipoEquipo().equals(tarea.getTipoEquipo()))
+                        .collect(Collectors.toList());
+
+                Hueco mejorHueco = null;
+                LocalDateTime mejorStart = null;
+                LocalDateTime mejorFinish = null;
+
+                // 5.2) Buscar hueco que deje el start más tarde posible
+                for (Hueco h : candidatos) {
+                    Equipo eq = h.getEquipo();
+                    long durMinutos = (long) Math.ceil(
+                            (double) tarea.getTiempo() / eq.getCapacidad());
+
+                    // possibleFinish = min(h.fin, unidadLimit, lastStartPorEquipo)
+                    LocalDateTime equipoLimit = lastStartPorEquipo.get(eq);
+                    LocalDateTime possibleFinish = Stream.of(h.getFin(), unidadLimit, equipoLimit)
+                            .min(LocalDateTime::compareTo)
+                            .orElse(h.getFin());
+
+                    LocalDateTime possibleStart = possibleFinish.minusMinutes(durMinutos);
+
+                    if (!possibleStart.isBefore(h.getInicio())) {
+                        if (mejorHueco == null || possibleStart.isAfter(mejorStart)) {
+                            mejorHueco = h;
+                            mejorStart = possibleStart;
+                            mejorFinish = possibleFinish;
+                        }
                     }
                 }
-            }
 
-            if (mejorHueco == null) {
-                throw new RuntimeException("No cabe la tarea ‘" +
-                        tarea.getNombre() + "’ (unidad " + (unidadIndex + 1) +
-                        ", pos=" + posEnUnidad + ") en ningún hueco válido.");
-            }
+                // 5.3) Crear Planificacion si cabe, o marcar “sin equipo” si no cabe
+                Planificacion p = new Planificacion();
+                p.setTarea(tarea);
+                p.setPedido(pedido);
 
-            // 5.4) Crear la Planificacion con start=mejorStart, finish=mejorFinish
-            Planificacion p = new Planificacion();
-            p.setEquipo(mejorHueco.getEquipo());
-            p.setTarea(tarea);
-            p.setInicio(Timestamp.valueOf(mejorStart));
-            p.setFin(Timestamp.valueOf(mejorFinish));
-            p.setPedido(pedido);
-            resultado.add(p);
+                if (mejorHueco == null) {
+                    // No cabe → no asignamos equipo (queda null)
+                } else {
+                    Equipo equipoSeleccionado = mejorHueco.getEquipo();
+                    p.setEquipo(equipoSeleccionado);
+                    p.setInicio(Timestamp.valueOf(mejorStart));
+                    p.setFin(Timestamp.valueOf(mejorFinish));
 
-            logger.info("Asignada tarea ‘" + tarea.getNombre() + "’ (unidad "
-                    + (unidadIndex + 1) + ", pos=" + posEnUnidad + ") al equipo ‘"
-                    + mejorHueco.getEquipo().getCodigo() +
-                    "’, inicio=" + mejorStart + ", fin=" + mejorFinish);
+                    // Recortar hueco
+                    List<Hueco> hues = huecosPorEquipo.get(equipoSeleccionado.getId());
+                    hues.remove(mejorHueco);
+                    if (mejorHueco.getInicio().isBefore(mejorStart)) {
+                        hues.add(new Hueco(
+                                equipoSeleccionado,
+                                mejorHueco.getInicio(),
+                                mejorStart));
+                    }
+                    if (mejorFinish.isBefore(mejorHueco.getFin())) {
+                        hues.add(new Hueco(
+                                equipoSeleccionado,
+                                mejorFinish,
+                                mejorHueco.getFin()));
+                    }
 
-            // 5.5) Actualizar huecos del equipo seleccionado: quitar ‘mejorHueco’ y agregar
-            // pre / post huecos
-            List<Hueco> listaHuecosEquipo = huecosPorEquipo.get(mejorHueco.getEquipo().getId());
-            listaHuecosEquipo.remove(mejorHueco);
+                    // Actualizar topes
+                    lastStartPorUnidad.set(u, mejorStart);
+                    lastStartPorEquipo.put(equipoSeleccionado, mejorStart);
+                }
 
-            // Si quedó espacio ANTES de mejorStart:
-            if (mejorHueco.getInicio().isBefore(mejorStart)) {
-                listaHuecosEquipo.add(new Hueco(
-                        mejorHueco.getEquipo(),
-                        mejorHueco.getInicio(),
-                        mejorStart));
-            }
-            // Si quedó espacio DESPUÉS de mejorFinish:
-            if (mejorFinish.isBefore(mejorHueco.getFin())) {
-                listaHuecosEquipo.add(new Hueco(
-                        mejorHueco.getEquipo(),
-                        mejorFinish,
-                        mejorHueco.getFin()));
-            }
-
-            logger.info("Después de asignar ‘" + tarea.getNombre() + "’ (unidad "
-                    + (unidadIndex + 1) + "), huecos remanentes para equipo ‘" +
-                    mejorHueco.getEquipo().getCodigo() + "’:");
-            listaHuecosEquipo.forEach(h2 -> {
-                logger.info("   Hueco restante: [" +
-                        h2.getInicio() + " – " + h2.getFin() +
-                        "] en “" + h2.getEquipo().getCodigo() + "”");
-            });
-
-            // 5.6) Actualizar lastFinish de unidad y de equipo
-            lastFinishPorUnidad.set(unidadIndex, mejorFinish);
-            lastFinishPorEquipo.put(mejorHueco.getEquipo(), mejorFinish);
-
-            // 5.7) Si estamos en la UNIDAD 1 (unidadIndex == 0), registrar el Equipo
-            // elegido
-            // para que las unidades siguientes lo reusen en la misma posición.
-            if (unidadIndex == 0) {
-                equipoPorPos[posEnUnidad] = mejorHueco.getEquipo();
+                resultado.add(p);
             }
         }
 
-        // 6) Persistir y devolver todas las planificaciones
-        return planifRepo.saveAll(resultado);
+        // 6) Persistir planificaciones
+        List<Planificacion> guardadas = planifRepo.saveAll(resultado);
+
+        // 7) Actualizar estado del pedido
+        boolean todasPlanificadas = guardadas.stream()
+                .allMatch(pl -> pl.getEquipo() != null);
+        pedido.setEstadoPedido(todasPlanificadas ? Estado.PLANIFICADO : Estado.NO_PLANIFICABLE);
+        pedidoRepo.save(pedido);
+
+        return guardadas;
     }
 
 }
