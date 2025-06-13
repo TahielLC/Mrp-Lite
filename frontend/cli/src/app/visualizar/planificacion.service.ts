@@ -1,35 +1,29 @@
 import { Injectable } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { map, Observable } from "rxjs";
-
-import { DataPackageList } from "../../data-package-list";
+import { Observable, of } from "rxjs";
 import { Planificacion } from "./planificacion";
-import { DataPackage } from "../data-package";
 
 @Injectable({ providedIn: "root" })
 export class PlanificacionService {
-  private baseUrl = "http://localhost:8080/planificacion";
+  private mockPlanificaciones: Planificacion[] = [
+    {
+      id: 1,
+      inicio: "2025-01-01T00:00:00.000+00:00",
+      fin: "2025-01-06T00:00:00.000+00:00",
+      equipo: { codigo: "EQ1T1" },
+      tarea: { nombre: "Tarea 1 EQ1T1" },
+    },
+    {
+      id: 2,
+      inicio: "2025-01-07T00:00:00.000+00:00",
+      fin: "2025-01-17T00:00:00.000+00:00",
+      equipo: { codigo: "EQ2T1" },
+      tarea: { nombre: "Tarea 2 EQ2T1" },
+    },
+  ];
 
-  constructor(private http: HttpClient) {}
+  constructor() {}
 
-  /**
-   * Recupera las planificaciones de un pedido y taller.
-   * Devuelve un Observable de Planificacion[], casteando internamente el campo data.
-   */
-  getPlanificaciones(
-    pedidoId: number,
-    tallerId: number
-  ): Observable<Planificacion[]> {
-    const url = `${this.baseUrl}/pedido/${pedidoId}/taller/${tallerId}`;
-    return this.http.get<DataPackage>(url).pipe(
-      map((pkg) => {
-        if (pkg.status !== 200) {
-          // Si el backend devuelve un error lógico
-          throw new Error(pkg.message);
-        }
-        // Aquí casteamos pkg.data (object) a Planificacion[]
-        return pkg.data as Planificacion[];
-      })
-    );
+  getPlanificaciones(): Observable<Planificacion[]> {
+    return of(this.mockPlanificaciones);
   }
 }
