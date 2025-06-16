@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import unpsjb.labprog.backend.model.Estado;
 import unpsjb.labprog.backend.model.PedidoFabricacion;
 
 @Service
@@ -32,6 +33,7 @@ public class PedidoFabricacionService {
 
     @Transactional
     public PedidoFabricacion save(PedidoFabricacion e) {
+        e.setEstadoPedido(Estado.PENDIENTE);
         return repository.save(e);
     }
 

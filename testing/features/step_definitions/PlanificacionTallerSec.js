@@ -49,8 +49,45 @@ Given("el taller {string}", function (tallerCodigo) {
   this.tallerId = res.data.id;
 });
 
+Given("el producto {string} EDF", function (productoNombre) {
+  // obtenemos ID de producto
+  console.log(`\n=== Given producto="${productoNombre}" ===`);
+  const res = realizarPeticion(
+    "GET",
+    `http://mrpbackend:8080/productos/nombre/${encodeURIComponent(
+      productoNombre.trim()
+    )}`
+  );
+  assert.strictEqual(res.status, 200, `Producto "${productoNombre}" no existe`);
+  console.log(`Producto ID obtenido: ${res.data.id}`);
+  this.productoId = res.data.id;
+});
+
+Given("el taller {string} EDF", function (tallerCodigo) {
+  // obtenemos ID de taller
+  console.log(`\n=== Given taller="${tallerCodigo}" ===`);
+  const res = realizarPeticion(
+    "GET",
+    `http://mrpbackend:8080/talleres/codigo/${encodeURIComponent(
+      tallerCodigo.trim()
+    )}`
+  );
+  assert.strictEqual(res.status, 200, `Taller "${tallerCodigo}" no existe`);
+  console.log(`Taller ID obtenido: ${res.data.id}`);
+  this.tallerId = res.data.id;
+});
+
 Given(
   "tomando como base de planificación la fecha {string}",
+  function (fechaBase) {
+    console.log(`\n=== Given fechaBase="${fechaBase}" ===`);
+    // guardamos la fecha en formato dd/MM/yyyy
+    this.fechaBase = fechaBase;
+  }
+);
+
+Given(
+  "tomando como base de planificación la fecha de entrega {string}",
   function (fechaBase) {
     console.log(`\n=== Given fechaBase="${fechaBase}" ===`);
     // guardamos la fecha en formato dd/MM/yyyy
@@ -68,6 +105,21 @@ When("se solicita planificar con esquema de pronta entregar", function () {
     `taller/${this.tallerId}` +
     `?fechaBase=${encodeURIComponent(this.fechaBase)}`;
   this.response = realizarPeticion("POST", url);
+  console.log(`Este es url De PE` + url);
+  console.log(`Se guardó respuesta en this.response`);
+});
+
+When("se solicita planificar con entrega tardía edf", function () {
+  console.log(
+    `\n=== When planificar producto=${this.productoId} taller=${this.tallerId} base=${this.fechaBase} ===`
+  );
+  const url =
+    `http://mrpbackend:8080/planificacion/` +
+    `producto/${this.productoId}/` +
+    `taller/${this.tallerId}` +
+    `/EDF/` +
+    `?fechaBase=${encodeURIComponent(this.fechaBase)}`;
+  this.response = realizarPeticion("POST", url);
   console.log(`Se guardó respuesta en this.response`);
 });
 
@@ -83,14 +135,7 @@ Then(
       mensajeEsperado,
       `Esperaba message "${mensajeEsperado}" pero recibí "${this.response.message}"`
     );
-    // // Verificamos número de planificaciones generadas
-    // assert.ok(Array.isArray(this.response.data), "data debería ser un array");
-    // assert.strictEqual(
-    //   this.response.data.length,
-    //   planificacionEsperada,
-    //   `Esperaba ${planificacionEsperada} planificaciones pero recibí ${this.response.data.length}`
-    // );
-    //console.log("\n🔍 Total planificaciones devueltas:", this.response.data.length);
+
     console.log("\n⏱️ Tiempos de inicio y fin de cada planificación:");
     this.response.data.forEach((p, idx) => {
       console.log(

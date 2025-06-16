@@ -80,6 +80,35 @@ public class PlanificacionPresenter {
     }
 
     /**
+     * Planifica un producto en un taller a partir de una fecha base.
+     * 
+     * @param productoId ID del producto
+     * @param tallerId   ID del taller
+     * @param fechaBase  en formato dd/MM/yyyy
+     */
+    /**
+     * Planifica un producto en un taller a partir de una fecha base.
+     */
+    @RequestMapping(value = "/producto/{productoId}/taller/{tallerId}/EDF/", method = RequestMethod.POST)
+    public ResponseEntity<Object> planificarEDF(
+            @PathVariable Integer productoId,
+            @PathVariable Long tallerId,
+            @RequestParam("fechaBase") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fechaBase) {
+        try {
+            // Convertir LocalDate a LocalDateTime a medianoche
+            LocalDateTime inicioGlobal = fechaBase.atStartOfDay();
+            List<Planificacion> planificaciones = service
+                    .planificarProductoEnTaller(productoId, tallerId, inicioGlobal);
+            return Response.ok(planificaciones,
+                    "Producto planificado entrega tardía correctamente");
+        } catch (ProductoNotFoundException ex) {
+            return Response.notImplemented("El producto no existe");
+        } catch (RuntimeException ex) {
+            return Response.error(null, ex.getMessage());
+        }
+    }
+
+    /**
      * Planificación de un pedido de fabricación (PE) en un taller,
      * generando todas las Planificacion necesarias a partir de fecha base.
      * 
