@@ -11,9 +11,9 @@ function realizarPeticion(method, url, body = null) {
     }
     const opts = method === "POST" || method === "PUT" ? { json: body } : {};
     const res = request(method, url, opts);
-    console.log(
-      `[LOG] Respuesta recibida: ${res.statusCode} - ${res.getBody("utf8")}`
-    );
+    // console.log(
+    //  `[LOG] Respuesta recibida: ${res.statusCode} - ${res.getBody("utf8")}`
+    //);
     return {
       status: res.statusCode,
       ...JSON.parse(res.getBody("utf8")),

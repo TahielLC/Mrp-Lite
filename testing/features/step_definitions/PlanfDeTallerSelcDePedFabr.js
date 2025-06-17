@@ -146,6 +146,7 @@ Then(
     }
 
     console.log("\n🔍 Planificaciones generadas:");
+
     // console.log(JSON.stringify(this.response.data, null, 2));
   }
 );

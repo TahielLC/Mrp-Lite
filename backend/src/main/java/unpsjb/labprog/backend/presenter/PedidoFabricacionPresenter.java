@@ -2,7 +2,8 @@ package unpsjb.labprog.backend.presenter;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -23,6 +24,19 @@ public class PedidoFabricacionPresenter {
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<Object> findAll() {
         return Response.ok(service.findAll());
+    }
+
+    /**
+     * Obtiene un pedido por su ID.
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<Object> getPedido(@PathVariable Long id) {
+        PedidoFabricacion pedido = service.findById(id);
+        if (pedido.getId() == null) {
+            return Response.notFound(
+                    "Pedido no existe");
+        }
+        return Response.ok(pedido);
     }
 
     @RequestMapping(value = "/page", method = RequestMethod.GET)

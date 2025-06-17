@@ -120,28 +120,23 @@ public class PlanificacionPresenter {
             @PathVariable Long pedidoId,
             @PathVariable Long tallerId,
             @RequestParam("fechaBase") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fechaBase) {
-        try {
-            // Creamos un objeto mínimo con el ID para pasar al servicio
-            PedidoFabricacion pedidoParam = new PedidoFabricacion();
-            pedidoParam.setId(pedidoId);
 
-            // Convertimos la fecha base a LocalDateTime a medianoche
-            LocalDateTime inicioGlobal = fechaBase.atStartOfDay();
+        // Creamos un objeto mínimo con el ID para pasar al servicio
+        PedidoFabricacion pedidoParam = new PedidoFabricacion();
+        pedidoParam.setId(pedidoId);
 
-            // Llamamos al algoritmo de planificación de pedido
-            List<Planificacion> resultados = service
-                    .planificarPedidoEnTaller(pedidoParam, tallerId, inicioGlobal);
+        // Convertimos la fecha base a LocalDateTime a medianoche
+        LocalDateTime inicioGlobal = fechaBase.atStartOfDay();
 
-            // Devolvemos la lista y mensaje de éxito
-            return Response.ok(
-                    resultados,
-                    "Producto planificado pronta entrega en taller correctamente");
-        }
+        // Llamamos al algoritmo de planificación de pedido
+        List<Planificacion> resultados = service
+                .planificarPedidoEnTaller(pedidoParam, tallerId, inicioGlobal);
 
-        catch (RuntimeException ex) {
-            // Cualquier otro fallo
-            return Response.error(null, ex.getMessage());
-        }
+        // Devolvemos la lista y mensaje de éxito
+        return Response.ok(
+                resultados,
+                "Producto planificado pronta entrega en taller correctamente");
+
     }
 
     /**
@@ -156,24 +151,48 @@ public class PlanificacionPresenter {
             @PathVariable Long pedidoId,
             @PathVariable Long tallerId,
             @RequestParam("fechaEntrega") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fechaEntrega) {
-        try {
-            // Creamos el objeto mínimo PedidoFabricacion
-            // Convertir LocalDate a LocalDateTime a medianoche
-            LocalDateTime fechaEntregaInicio = fechaEntrega.atStartOfDay();
 
-            PedidoFabricacion pedidoParam = new PedidoFabricacion();
-            pedidoParam.setId(pedidoId);
+        // Creamos el objeto mínimo PedidoFabricacion
+        // Convertir LocalDate a LocalDateTime a medianoche
+        LocalDateTime fechaEntregaInicio = fechaEntrega.atStartOfDay();
 
-            // Llamamos al algoritmo “late” del servicio
-            List<Planificacion> planis = service
-                    .planificarPedidoLateEnTaller(pedidoParam, tallerId, fechaEntregaInicio);
+        PedidoFabricacion pedidoParam = new PedidoFabricacion();
+        pedidoParam.setId(pedidoId);
 
-            return Response.ok(planis,
-                    "Producto planificado entrega tardía correctamente");
-        } catch (ProductoNotFoundException ex) {
-            return Response.notImplemented("El producto no existe");
-        } catch (RuntimeException ex) {
-            return Response.error(null, ex.getMessage());
-        }
+        // Llamamos al algoritmo “late” del servicio
+        List<Planificacion> planis = service
+                .planificarPedidoLateEnTaller(pedidoParam, tallerId, fechaEntregaInicio);
+
+        return Response.ok(planis,
+                "Producto planificado entrega tardía correctamente");
+
     }
+
+    /**
+     * Planifica un pedido (pronta entrega) intentando en todos los talleres aptos.
+     * POST /planificacion/pedido/{pedidoId}/multi-taller?fechaBase=dd/MM/yyyy
+     */
+    @PostMapping("/pedido/{pedidoId}/multi-taller")
+    public ResponseEntity<Object> planificarMultiTaller(
+            @PathVariable Long pedidoId,
+            @RequestParam("fechaBase") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fechaBase) {
+
+        // Construyo el PedidoFabricacion mínimo
+        PedidoFabricacion pedidoParam = new PedidoFabricacion();
+        pedidoParam.setId(pedidoId);
+
+        // Paso a LocalDateTime a medianoche
+        LocalDateTime inicioGlobal = fechaBase.atStartOfDay();
+
+        // Llamo al service
+        List<Planificacion> planificaciones = service.planificarPedidoProntaEntregaMultiTaller(pedidoParam,
+                inicioGlobal);
+
+        return Response.ok(
+                planificaciones,
+                planificaciones.isEmpty()
+                        ? "No se pudo planificar en ningún taller"
+                        : "Planificación multi-taller ejecutada correctamente");
+    }
+
 }
