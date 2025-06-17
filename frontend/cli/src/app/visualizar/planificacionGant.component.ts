@@ -38,6 +38,12 @@ export class PlanificacionGanttComponent implements OnChanges, AfterViewInit {
   }
 
   private drawChart(): void {
+    // 1) Asegúrate de que this.data sea realmente un arreglo
+    if (!Array.isArray(this.data) || this.data.length === 0) {
+      // nada que dibujar, salimos
+      return;
+    }
+
     if (!this.timelineContainer?.nativeElement) return;
 
     const container = this.timelineContainer.nativeElement;

@@ -12,12 +12,23 @@ import { CommonModule } from "@angular/common";
 })
 export class VisualizarPlanificacionComponent implements OnInit {
   planificaciones: Planificacion[] = [];
+  tallerNombre = "";
+  tallerId!: number;
+
+  error: string | null = null;
 
   constructor(private planificacionService: PlanificacionService) {}
 
   ngOnInit(): void {
-    this.planificacionService.getPlanificaciones().subscribe((data) => {
-      this.planificaciones = data;
+    this.planificacionService.getPlanificaciones().subscribe({
+      next: (resp: any) => {
+        console.log("Backend:", resp);
+        this.planificaciones = resp.data; // ↪ extraigo aquí el arreglo
+      },
+      error: (err) => {
+        console.error(err);
+        // opcional: mostrar un mensaje de error en la UI
+      },
     });
   }
 }

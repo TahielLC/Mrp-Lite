@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { Observable } from "rxjs";
+import { map, Observable } from "rxjs";
 import { DataPackage } from "../data-package";
 import { Taller } from "./talleres";
 
@@ -11,6 +11,13 @@ export class TalleresService {
   private talleresUrl = "rest/talleres";
 
   constructor(private http: HttpClient) {}
+
+  /** Devuelve directamente el Taller que viene en data */
+  getTaller(id: number): Observable<Taller> {
+    return this.http.get<DataPackage>(`${this.talleresUrl}/id/${id}`).pipe(
+      map((pkg) => pkg.data as Taller) // aquí sacamos data y lo casteamos
+    );
+  }
 
   search(term: string): Observable<DataPackage> {
     return this.http.get<DataPackage>(`${this.talleresUrl}/search/${term}`);

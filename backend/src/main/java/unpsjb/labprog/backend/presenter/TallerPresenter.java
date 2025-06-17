@@ -30,6 +30,13 @@ public class TallerPresenter {
         return Response.ok(service.findAll());
     }
 
+    @RequestMapping(value = "/id/{id}", method = RequestMethod.GET)
+    public ResponseEntity<Object> findByCode(@PathVariable("id") Long id) {
+        Taller aTallerOrNull = service.findById(id);
+        return (aTallerOrNull != null) ? Response.ok(aTallerOrNull)
+                : Response.notFound("Taller con id  " + id + " no encontrado");
+    }
+
     @RequestMapping(value = "/codigo/{codigo}", method = RequestMethod.GET)
     public ResponseEntity<Object> findByCode(@PathVariable("codigo") String codigo) {
         Taller aTallerOrNull = service.findByCode(codigo);
