@@ -54,14 +54,31 @@ export class PlanificacionGanttComponent implements OnChanges, AfterViewInit {
     dataTable.addColumn({ type: "date", id: "Inicio" });
     dataTable.addColumn({ type: "date", id: "Fin" });
 
-    this.data.forEach((p) =>
+    // this.data.forEach((p) =>
+    //   dataTable.addRow([
+    //     p.equipo.codigo,
+    //     p.tarea.nombre,
+    //     new Date(p.inicio),
+    //     new Date(p.fin),
+    //   ])
+    // );
+    // por esto:
+    this.data.forEach((p) => {
+      // extraemos solo la parte YYYY-MM-DD
+      const [y1, m1, d1] = p.inicio.substring(0, 10).split("-").map(Number);
+      const [y2, m2, d2] = p.fin.substring(0, 10).split("-").map(Number);
+
+      // construimos fechas locales
+      const inicioLocal = new Date(y1, m1 - 1, d1);
+      const finLocal = new Date(y2, m2 - 1, d2);
+
       dataTable.addRow([
         p.equipo.codigo,
         p.tarea.nombre,
-        new Date(p.inicio),
-        new Date(p.fin),
-      ])
-    );
+        inicioLocal,
+        finLocal,
+      ]);
+    });
 
     const options = {
       timeline: { showRowLabels: true, colorByRowLabel: true },
