@@ -163,210 +163,80 @@ public class PlanificacionService {
         return resultado;
     }
 
-    // Para pronta entrega
+    // Para pronta entrega con multiples talleres a planificar
     @Transactional
     public List<Planificacion> planificarPedidoEnTaller(
             PedidoFabricacion pedidoParam,
-            Long tallerId,
+            Long tallerIdInicial,
             LocalDateTime fechaBase) {
 
         Logger logger = Logger.getLogger(getClass().getName());
 
-        // 1) Cargar pedido y taller
-        PedidoFabricacion pedido = pedidoRepo.findById(pedidoParam.getId())
-                .orElseThrow(() -> new RuntimeException("Pedido no existe"));
-
-        Taller taller = tallerRepo.findById(tallerId)
-                .orElseThrow(() -> new RuntimeException("Taller no existe"));
-
-        // 2) Preparar lista de tareas duplicadas por unidad
-        List<Tarea> tareasBase = pedido.getProductos().getTareas().stream()
-                .sorted(Comparator.comparingInt(Tarea::getOrden))
-                .collect(Collectors.toList());
-        int tareasPorUnidad = tareasBase.size();
-        int cantidadUnidades = pedido.getCantidad();
-        List<Tarea> tareas = new ArrayList<>();
-        for (int u = 0; u < cantidadUnidades; u++) {
-            tareas.addAll(tareasBase);
-        }
-
-        // 3) Límites de huecos: desde fechaPedido hasta fechaEntrega
-        LocalDateTime inicioPedido = pedido.getFecha_pedido().toInstant()
-                .atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay();
-        LocalDateTime finEntrega = pedido.getFecha_entrega().toInstant()
-                .atZone(ZoneId.systemDefault()).toLocalDate().atTime(LocalTime.MAX);
-
-        logger.info("Planificando entre " + inicioPedido + " y " + finEntrega);
-
-        // 4) Calcular huecos limitados
-        List<Equipo> equipos = new ArrayList<>(taller.getEquipos());
-        Map<Long, List<Hueco>> huecosPorEquipo = HuecoManager.getInstance()
-                .calcularHuecosEquipos(equipos, inicioPedido, finEntrega);
-
-        // 5) Inicializar estructuras de seguimiento forward
-        List<LocalDateTime> lastFinishPorUnidad = new ArrayList<>();
-        for (int u = 0; u < cantidadUnidades; u++) {
-            lastFinishPorUnidad.add(inicioPedido);
-        }
-        Map<Equipo, LocalDateTime> lastFinishPorEquipo = new HashMap<>();
-        equipos.forEach(e -> lastFinishPorEquipo.put(e, inicioPedido));
-        Equipo[] equipoPorPos = new Equipo[tareasPorUnidad];
-
-        List<Planificacion> resultado = new ArrayList<>();
-
-        // 6) Asignación de tareas
-        for (int i = 0; i < tareas.size(); i++) {
-            Tarea tarea = tareas.get(i);
-            int unidadIndex = i / tareasPorUnidad;
-            int posEnUnidad = i % tareasPorUnidad;
-            LocalDateTime unidadCursor = lastFinishPorUnidad.get(unidadIndex);
-
-            // Filtrar huecos candidatos (igual que antes)...
-            List<Hueco> candidatos;
-            Equipo fijo = equipoPorPos[posEnUnidad];
-
-            if (unidadIndex == 0 || fijo == null) {
-                // Unidad 1, o no se asignó equipoPorPos[pos], tomamos de todos los huecos
-                candidatos = huecosPorEquipo.values().stream()
-                        .flatMap(List::stream)
-                        .filter(h -> h.getEquipo().getTipoEquipo().equals(tarea.getTipoEquipo()))
-                        .collect(Collectors.toList());
-            } else {
-                // Unidades ≥2 con equipo fijado previamente
-                List<Hueco> huecosEquipoFijo = huecosPorEquipo.get(fijo.getId());
-                candidatos = (huecosEquipoFijo == null ? List.<Hueco>of() : huecosEquipoFijo).stream()
-                        .filter(h -> h.getEquipo().getTipoEquipo().equals(tarea.getTipoEquipo()))
-                        .collect(Collectors.toList());
-            }
-            Hueco mejor = null;
-            LocalDateTime bestStart = null, bestFinish = null;
-            for (Hueco h : candidatos) {
-                Equipo eq = h.getEquipo();
-                long dur = (long) Math.ceil((double) tarea.getTiempo() / eq.getCapacidad());
-                LocalDateTime start = h.getInicio().isAfter(unidadCursor)
-                        ? h.getInicio()
-                        : unidadCursor;
-                LocalDateTime equipFree = lastFinishPorEquipo.get(eq);
-                if (equipFree.isAfter(start))
-                    start = equipFree;
-                LocalDateTime finish = start.plusMinutes(dur);
-                if (!finish.isAfter(h.getFin()) &&
-                        (mejor == null || finish.isBefore(bestFinish))) {
-                    mejor = h;
-                    bestStart = start;
-                    bestFinish = finish;
-                }
-            }
-
-            if (mejor != null) {
-                // Se pudo agendar
-                Planificacion p = new Planificacion();
-                p.setEquipo(mejor.getEquipo());
-                p.setTarea(tarea);
-                p.setPedido(pedido);
-                p.setInicio(Timestamp.valueOf(bestStart));
-                p.setFin(Timestamp.valueOf(bestFinish));
-
-                resultado.add(p);
-
-                // Recortar hueco y actualizar cursores
-                List<Hueco> lista = huecosPorEquipo.get(mejor.getEquipo().getId());
-                lista.remove(mejor);
-                if (mejor.getInicio().isBefore(bestStart))
-                    lista.add(new Hueco(mejor.getEquipo(), mejor.getInicio(), bestStart));
-                if (bestFinish.isBefore(mejor.getFin()))
-                    lista.add(new Hueco(mejor.getEquipo(), bestFinish, mejor.getFin()));
-
-                lastFinishPorUnidad.set(unidadIndex, bestFinish);
-                lastFinishPorEquipo.put(mejor.getEquipo(), bestFinish);
-
-                if (unidadIndex == 0)
-                    equipoPorPos[posEnUnidad] = mejor.getEquipo();
-            }
-            // Si mejor==null, simplemente no agregamos Planificacion para esa tarea
-        }
-
-        // 7) Persistir todas las planificaciones generadas
-        List<Planificacion> guardadas = planifRepo.saveAll(resultado);
-
-        // 8) Marcar estado del pedido
-        // Si no logramos planificar todas las tareas => NO_PLANIFICABLE
-        if (guardadas.size() < tareas.size()) {
-            pedido.setEstadoPedido(Estado.NO_PLANIFICABLE);
-        } else {
-            pedido.setEstadoPedido(Estado.PLANIFICADO);
-        }
-        pedidoRepo.save(pedido);
-
-        return guardadas;
-    }
-
-    @Transactional
-    public List<Planificacion> planificarPedidoProntaEntregaMultiTaller(
-            PedidoFabricacion pedidoParam,
-            LocalDateTime fechaBase) {
-
-        // 1) Cargar pedido y talleres aptos
+        // 1) Cargo pedido y lista de talleres aptos (incluye el inicial)
         PedidoFabricacion pedido = pedidoRepo.findById(pedidoParam.getId())
                 .orElseThrow(() -> new RuntimeException("Pedido no existe"));
         Long productoId = pedido.getProductos().getId();
         List<Taller> talleres = tallerSvc.findTalleresParaProducto(productoId);
 
-        // 2) Preparar lista de tareas (duplicadas por unidad)
+        // 2) Descompongo tareas duplicadas por unidad
         List<Tarea> tareasBase = pedido.getProductos().getTareas().stream()
                 .sorted(Comparator.comparingInt(Tarea::getOrden))
                 .collect(Collectors.toList());
-
-        int cantUnidades = pedido.getCantidad();
+        // int tareasPorUnidad = tareasBase.size();
         List<Tarea> pendientes = new ArrayList<>();
-        for (int u = 0; u < cantUnidades; u++)
+        for (int u = 0; u < pedido.getCantidad(); u++) {
             pendientes.addAll(tareasBase);
+        }
+        logger.info("Total tareas pendientes: " + pendientes.size());
 
-        // 3) Inicializar huecos GLOBALES, desde fechaBase hasta infinito
-        Map<Long, List<Hueco>> huecosPorEquipo = HuecoManager.getInstance()
-                .calcularHuecosEquipos(
-                        talleres.stream()
-                                .flatMap(t -> t.getEquipos().stream())
-                                .collect(Collectors.toList()),
-                        fechaBase,
-                        LocalDateTime.MAX);
+        // 3) Calculo huecos globales (todos los talleres) entre pedido y entrega
+        LocalDateTime inicioPedido = pedido.getFecha_pedido().toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay();
+        LocalDateTime finEntrega = pedido.getFecha_entrega().toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate().atTime(LocalTime.MAX);
+
+        List<Equipo> todosEquipos = talleres.stream()
+                .flatMap(t -> t.getEquipos().stream())
+                .collect(Collectors.toList());
+        Map<Long, List<Hueco>> huecosGlobales = HuecoManager.getInstance()
+                .calcularHuecosEquipos(todosEquipos, inicioPedido, finEntrega);
 
         List<Planificacion> resultado = new ArrayList<>();
 
-        // 4) Por cada taller, intentamos agendar las tareas que quedan
+        // 4) Recorro talleres en orden: intento agendar ahí todas las tareas que queden
         for (Taller t : talleres) {
             if (pendientes.isEmpty())
                 break;
 
-            // 4.1) Recogemos sólo los huecos de los equipos de este taller
-            List<Equipo> eqsTaller = new ArrayList<>(t.getEquipos());
+            // 4.1) Extraigo sólo los huecos de este taller
             Map<Long, List<Hueco>> huecosEsteTaller = new HashMap<>();
-            for (Equipo e : eqsTaller) {
-                huecosEsteTaller.put(e.getId(), huecosPorEquipo.get(e.getId()));
+            for (Equipo e : t.getEquipos()) {
+                huecosEsteTaller.put(e.getId(), huecosGlobales.get(e.getId()));
             }
 
-            // 4.2) Llamamos a un método helper que agenda **solo** esas tareas
-            // en esos equipos y actualiza sus huecos en huecosEsteTaller:
-            List<Planificacion> planifT = planificarEnHuecos(pedido, pendientes,
-                    eqsTaller, huecosEsteTaller);
+            // 4.2) Llamo al helper forward que agenda tanto como pueda en estos huecos
+            List<Planificacion> agendadas = planificarEnHuecos(
+                    pedido,
+                    pendientes,
+                    new ArrayList<>(t.getEquipos()),
+                    huecosEsteTaller,
+                    inicioPedido // <--- aquí pasas la fecha base
+            );
+            // 4.3) Quito de pendientes las que sí entraron
+            Set<Long> idsAgendadas = agendadas.stream()
+                    .map(p -> p.getTarea().getId()).collect(Collectors.toSet());
+            pendientes.removeIf(tarea -> idsAgendadas.contains(tarea.getId()));
 
-            // 4.3) Quitamos de 'pendientes' las tareas que sí encajaron
-            Set<Long> tareasAgendadasIds = planifT.stream()
-                    .map(p -> p.getTarea().getId())
-                    .collect(Collectors.toSet());
-            pendientes = pendientes.stream()
-                    .filter(tarea -> !tareasAgendadasIds.contains(tarea.getId()))
-                    .collect(Collectors.toList());
+            // 4.4) Actualizo los huecosGlobales con los huecos modificados
+            huecosEsteTaller.forEach(huecosGlobales::put);
 
-            // 4.4) Fusionamos de vuelta los huecos actualizados de este taller
-            huecosPorEquipo.putAll(huecosEsteTaller);
-            resultado.addAll(planifT);
+            resultado.addAll(agendadas);
+            logger.info("Después de taller “" + t.getCodigo() + "”, tareas restantes: " + pendientes.size());
         }
 
-        // 5) Persistir y marcar estadoPedido
+        // 5) Persisto y actualizo estado del pedido
         List<Planificacion> guardadas = planifRepo.saveAll(resultado);
-        int totalTareas = pendientes.isEmpty() ? guardadas.size() : pedido.getCantidad() * tareasBase.size();
-        pedido.setEstadoPedido(guardadas.size() == totalTareas
+        pedido.setEstadoPedido(pendientes.isEmpty()
                 ? Estado.PLANIFICADO
                 : Estado.NO_PLANIFICABLE);
         pedidoRepo.save(pedido);
@@ -388,37 +258,24 @@ public class PlanificacionService {
             PedidoFabricacion pedido,
             List<Tarea> tareasPendientes,
             List<Equipo> equipos,
-            Map<Long, List<Hueco>> huecosPorEquipoLocal) {
+            Map<Long, List<Hueco>> huecosPorEquipoLocal,
+            LocalDateTime fechaBase) {
 
-        // Asumimos que todas las tareas se duplicaron por unidad fuera de este método
         int tareasPorUnidad = pedido.getProductos().getTareas().size();
         int cantidadUnidades = pedido.getCantidad();
 
-        // 1) Inicializar estructuras de seguimiento (forward)
-        // Para cada unidad, el instante en que puede arrancar la siguiente tarea
+        // 1) Arrancamos siempre en la fechaBase
+        LocalDateTime inicioGlobal = fechaBase;
+
         List<LocalDateTime> lastFinishPorUnidad = new ArrayList<>();
-        // Tomamos el mínimo de todos los huecos de todos los equipos como
-        // "inicioGlobal"
-        LocalDateTime inicioGlobal = equipos.stream()
-                .flatMap(e -> huecosPorEquipoLocal.get(e.getId()).stream())
-                .map(Hueco::getInicio)
-                .min(LocalDateTime::compareTo)
-                .orElse(LocalDateTime.now());
         for (int u = 0; u < cantidadUnidades; u++) {
             lastFinishPorUnidad.add(inicioGlobal);
         }
-
-        // Para cada equipo, su instante de disponibilidad
         Map<Equipo, LocalDateTime> lastFinishPorEquipo = new HashMap<>();
-        for (Equipo e : equipos) {
-            lastFinishPorEquipo.put(e, inicioGlobal);
-        }
+        equipos.forEach(e -> lastFinishPorEquipo.put(e, inicioGlobal));
 
-        // Para fijar equipo de la unidad 1 y que lo reusen las subsiguientes
         Equipo[] equipoPorPos = new Equipo[tareasPorUnidad];
-
         List<Planificacion> resultado = new ArrayList<>();
-
         // 2) Bucle forward sobre tareasPendientes
         for (int i = 0; i < tareasPendientes.size(); i++) {
             Tarea tarea = tareasPendientes.get(i);

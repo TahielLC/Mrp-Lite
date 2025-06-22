@@ -103,17 +103,20 @@ Given(
   }
 );
 //// When para pronta entrega
-When("se solicita planificar con esquema de pronta entrega", function () {
-  console.log(
-    `\n=== When planificar pedido=${this.pedidoId} taller=${this.tallerId} base=${this.fechaBase} ===`
-  );
-  const url =
-    `http://mrpbackend:8080/planificacion/` +
-    `pedido/${this.pedidoId}/` +
-    `taller/${this.tallerId}` +
-    `?fechaBase=${encodeURIComponent(this.fechaBase)}`;
-  this.response = realizarPeticion("POST", url);
-});
+When(
+  "se solicita planificar con esquema de pronta entrega mejorado",
+  function () {
+    console.log(
+      `\n=== When planificar pedido=${this.pedidoId} taller=${this.tallerId} base=${this.fechaBase} ===`
+    );
+    const url =
+      `http://mrpbackend:8080/planificacion/` +
+      `pedido/${this.pedidoId}/` +
+      `taller/${this.tallerId}` +
+      `?fechaBase=${encodeURIComponent(this.fechaBase)}`;
+    this.response = realizarPeticion("POST", url);
+  }
+);
 
 // ** NUEVO ** When para entrega tardía (EDF)
 When("se solicita planificar con entrega tardía EDF", function () {

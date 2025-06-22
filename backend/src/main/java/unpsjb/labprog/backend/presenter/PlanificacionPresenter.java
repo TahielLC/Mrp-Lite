@@ -112,8 +112,6 @@ public class PlanificacionPresenter {
      * Planificación de un pedido de fabricación (PE) en un taller,
      * generando todas las Planificacion necesarias a partir de fecha base.
      * 
-     * Ejemplo de URL:
-     * POST /planificacion/pedido/123/taller/45?fechaBase=29/05/2025
      */
     @RequestMapping(value = "/pedido/{pedidoId}/taller/{tallerId}", method = RequestMethod.POST)
     public ResponseEntity<Object> planificarPedido(
@@ -143,8 +141,6 @@ public class PlanificacionPresenter {
      * Planificación “entrega tardía” (EDF) de un pedido en un taller.
      * Las tareas se agendan en orden inverso desde la fecha de entrega hacia atrás.
      *
-     * Ejemplo de URL:
-     * POST /planificacion/pedido/123/taller/45/late?fechaEntrega=29/05/2023
      */
     @PostMapping(value = "/pedido/{pedidoId}/taller/{tallerId}/late", produces = "application/json")
     public ResponseEntity<Object> planificarPedidoLate(
@@ -166,33 +162,6 @@ public class PlanificacionPresenter {
         return Response.ok(planis,
                 "Producto planificado entrega tardía correctamente");
 
-    }
-
-    /**
-     * Planifica un pedido (pronta entrega) intentando en todos los talleres aptos.
-     * POST /planificacion/pedido/{pedidoId}/multi-taller?fechaBase=dd/MM/yyyy
-     */
-    @PostMapping("/pedido/{pedidoId}/multi-taller")
-    public ResponseEntity<Object> planificarMultiTaller(
-            @PathVariable Long pedidoId,
-            @RequestParam("fechaBase") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fechaBase) {
-
-        // Construyo el PedidoFabricacion mínimo
-        PedidoFabricacion pedidoParam = new PedidoFabricacion();
-        pedidoParam.setId(pedidoId);
-
-        // Paso a LocalDateTime a medianoche
-        LocalDateTime inicioGlobal = fechaBase.atStartOfDay();
-
-        // Llamo al service
-        List<Planificacion> planificaciones = service.planificarPedidoProntaEntregaMultiTaller(pedidoParam,
-                inicioGlobal);
-
-        return Response.ok(
-                planificaciones,
-                planificaciones.isEmpty()
-                        ? "No se pudo planificar en ningún taller"
-                        : "Planificación multi-taller ejecutada correctamente");
     }
 
 }
