@@ -164,6 +164,8 @@ public class PlanificacionService {
     }
 
     // Para pronta entrega con multiples talleres a planificar
+    // borrar en la firma lo de taller inicial ya que estoy recorriendo para
+    // obtenerlos
     @Transactional
     public List<Planificacion> planificarPedidoEnTaller(
             PedidoFabricacion pedidoParam,
@@ -363,6 +365,7 @@ public class PlanificacionService {
         return resultado;
     }
 
+    // planificar en EDF
     @Transactional
     public List<Planificacion> planificarPedidoLateEnTaller(
             PedidoFabricacion pedidoParam,

@@ -25,6 +25,17 @@ public class ClientePresenter {
         return Response.ok(service.findAll());
     }
 
+    /**
+     * Nuevo endpoint para obtener por ID, usando la misma nomenclatura.
+     */
+    @RequestMapping(value = "/{id}", method = RequestMethod.GET)
+    public ResponseEntity<Object> findById(@PathVariable("id") Long id) {
+        Cliente cliente = service.findById(id);
+        return (cliente != null)
+                ? Response.ok(cliente, "Cliente encontrado")
+                : Response.notFound("Cliente con id " + id + " no encontrado");
+    }
+
     @RequestMapping(value = "/cuit/{cuit}", method = RequestMethod.GET)
     public ResponseEntity<Object> findByCode(@PathVariable("cuit") Long cuit) {
         Cliente aPlayOrNull = service.findByCode(cuit);

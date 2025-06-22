@@ -1,6 +1,13 @@
 <div class="botones mb-3 d-flex justify-content-between align-items-center">
   <h2>Pedidos de Fabricación</h2>
-  <button routerLink="/pedidos/new" class="btn btn-primary">Nuevo Pedido</button>
+  <div>
+    <button class="btn btn-primary me-2" [disabled]="cargandoReplan || pendientesCount===0" (click)="onReplanPEAll()">
+      Replanificar PE Masivo
+    </button>
+    <button class="btn btn-info" [disabled]="cargandoReplan || pendientesCount===0" (click)="onReplanEDFAll()">
+      Replanificar EDF Masivo
+    </button>
+  </div>
 </div>
 
 <table class="table table-striped table-sm">
@@ -11,6 +18,7 @@
       <th>Fecha Entrega</th>
       <th>Cantidad</th>
       <th>Cliente</th>
+      <th>Estado</th>
     </tr>
   </thead>
   <tbody>
@@ -19,18 +27,17 @@
       <td>{{ ped.fecha_pedido | date }}</td>
       <td>{{ ped.fecha_entrega | date }}</td>
       <td>{{ ped.cantidad }}</td>
+      <td>{{ ped.clientes?.nombre }}</td>
       <td>
-        {{ ped.clientes?.nombre }}<br>
-        <small>CUIT: {{ ped.clientes?.cuit }}</small>
-      </td>
+        <span [ngClass]="{
+           'badge bg-secondary': ped.estadoPedido==='PENDIENTE',
+           'badge bg-success': ped.estadoPedido==='PLANIFICADO',
+           'badge bg-danger': ped.estadoPedido==='NO_PLANIFICABLE'
+         }">
+          {{ ped.estadoPedido }}
+        </span>
     </tr>
   </tbody>
 </table>
-
-<app-pagination
-  [totalPages]="resultsPage.totalPages"
-  [last]="resultsPage.last"
-  [currentPage]="currentPage"
-  [number]="resultsPage.number"
-  (pageChangeRequested)="onPageChangeRequested($event)">
-</app-pagination>
+<app-pagination [totalPages]="resultsPage.totalPages" [last]="resultsPage.last" [currentPage]="currentPage"
+  [number]="resultsPage.number" (pageChangeRequested)="onPageChangeRequested($event)"></app-pagination>

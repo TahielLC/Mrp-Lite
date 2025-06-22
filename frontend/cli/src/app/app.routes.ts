@@ -11,6 +11,7 @@ import { ProductosDetailComponent } from "./productos/productos-detail.component
 import { PedidosComponent } from "./pedidos/pedidos.component";
 import { PedidosDetailComponent } from "./pedidos/pedidos-detail.component";
 import { VisualizarPlanificacionComponent } from "./visualizar/visualizarPlanificacion.component";
+import { ReplanificacionComponent } from "./rePlanificacion/replanificacion.component";
 
 let pageTitle: string = "MRP Lite -";
 

@@ -1,0 +1,21 @@
+<!-- src/app/replanificacion/replanificacion.component.html -->
+<div class="replanificacion-panel">
+    <h2>Replanificar pedidos pendientes</h2>
+
+    <label for="fechaBase">Fecha base:</label>
+    <input id="fechaBase" type="date" [(ngModel)]="fechaBase" />
+
+    <button class="btn" [disabled]="cargando" (click)="lanzarReplanificacion()">
+        {{ cargando ? 'Replanificando...' : 'Replanificar ahora' }}
+    </button>
+
+    <div *ngIf="mensaje" class="alert alert-success">
+        <strong>{{ mensaje }}</strong><br />
+        Replanificados: {{ resultado?.replanificados }}<br />
+        No planificables: {{ resultado?.noPlanificables }}
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger">
+        {{ error }}
+    </div>
+</div>

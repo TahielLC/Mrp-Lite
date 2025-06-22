@@ -37,13 +37,4 @@ public class PedidoFabricacionService {
         return repository.save(e);
     }
 
-    // public PedidoFabricacion findByClienteCuitAndFechaEntrega(Long cuit, String
-    // fechaIso) {
-    // LocalDate fecha = LocalDate.parse(fechaIso); // parsea “2023-05-29” a
-    // LocalDate
-    // return repository
-    // .findByClientesCuitAndFechaEntrega(cuit.toString(), fecha)
-    // .orElse(null);
-    // }
-
 }

@@ -17,7 +17,7 @@ export class ClienteService {
   }
 
   get(id: number): Observable<DataPackage> {
-    return this.http.get<DataPackage>(`${this.clienteUrl}/id/${id}`);
+    return this.http.get<DataPackage>(`${this.clienteUrl}/${id}`);
   }
   save(cliente: Cliente): Observable<DataPackage> {
     // Creamos un payload que contenga siempre razonSocial = nombre
