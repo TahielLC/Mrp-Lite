@@ -22,6 +22,7 @@
         <tbody>
             <tr *ngFor="let taller of resultsPage.content; index as i">
                 <td>{{ i + 1 + resultsPage.number * this.pageSize }}</td>
+                <td>{{ taller.id }}</td>
                 <td>{{ taller.codigo }}</td>
                 <td>{{ taller.nombre }}</td>
                 <td>{{ taller.equipos.length }}</td>
@@ -32,7 +33,7 @@
         </tbody>
     </table>
     <tfoot>
-         <app-pagination [totalPages]="resultsPage.totalPages" [currentPage]="currentPage"
+        <app-pagination [totalPages]="resultsPage.totalPages" [currentPage]="currentPage"
             (pageChangeRequested)="onPageChangeRequested($event)" [number]="resultsPage.number"
             [hidden]="resultsPage.numberOfElements < 1" />
     </tfoot>

@@ -10,7 +10,18 @@ import {
   PlanificacionService,
   PlanificacionRaw,
 } from "./planificacion.service";
-
+import {
+  debounceTime,
+  distinctUntilChanged,
+  switchMap,
+  map,
+  Observable,
+  tap,
+} from "rxjs";
+import { TalleresService } from "../talleres/talleres.service";
+import { Taller } from "../talleres/talleres";
+import { catchError, of } from "rxjs";
+import { NgbTypeaheadModule } from "@ng-bootstrap/ng-bootstrap";
 interface Planificacion {
   equipoCodigo: string;
   tareaNombre: string;
@@ -23,19 +34,25 @@ declare const google: any;
   templateUrl: "./planificacionGant.component.html",
   styleUrls: ["./planificacionGant.css"],
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, NgbTypeaheadModule],
 })
 export class PlanificacionGanttComponent implements OnInit {
   pedidoId?: number;
   tallerId?: number;
   planificaciones: Planificacion[] = [];
+  searching = false;
+  searchFailed = false;
+  selectedTaller?: Taller; // Nueva propiedad para el taller seleccionado
 
   @ViewChild("timelineContainer", { static: true })
   timelineContainer!: ElementRef<HTMLDivElement>;
 
   private chart: any;
 
-  constructor(private svc: PlanificacionService) {}
+  constructor(
+    private svc: PlanificacionService,
+    private tallerService: TalleresService
+  ) {}
 
   ngOnInit() {
     // ya no cargamos aquí
@@ -81,40 +98,94 @@ export class PlanificacionGanttComponent implements OnInit {
       },
     });
   }
+
   private drawChart() {
     if (!this.planificaciones.length) return;
-
     const container =
       this.timelineContainer.nativeElement.querySelector("#timeline");
     if (!container) return;
 
-    // 1) Prepara la DataTable
     const dataTable = new google.visualization.DataTable();
-    dataTable.addColumn({ type: "string", id: "Fila" }); // etiqueta de fila única
-    dataTable.addColumn({ type: "string", id: "Tarea" });
-    dataTable.addColumn({ type: "date", id: "Inicio" });
-    dataTable.addColumn({ type: "date", id: "Fin" });
+    dataTable.addColumn({ type: "string", id: "Fila" }); // fila
+    dataTable.addColumn({ type: "string", id: "Tarea" }); // etiqueta
+    dataTable.addColumn({ type: "date", id: "Inicio" }); // inicio
+    dataTable.addColumn({ type: "date", id: "Fin" }); // fin
+    dataTable.addColumn({ type: "string", role: "style" }); // style (color)
 
-    // 2) Añade cada planificación en su propia fila
+    // Rellenamos filas
     this.planificaciones.forEach((p, idx) => {
-      // Creamos un label único por fila (puede ser 'EQ1#0', 'EQ1#1', etc)
       const filaLabel = `${p.equipoCodigo}#${idx + 1}`;
-      dataTable.addRow([filaLabel, p.tareaNombre, p.inicio, p.fin]);
+      const color = "#4285F4"; // Color sólido para la barra
+
+      // Formateamos las fechas a dd/MM/aa
+      const inicioFormatted = this.formatDate(p.inicio);
+      const finFormatted = this.formatDate(p.fin);
+
+      // Concatenamos la tarea con las fechas
+      const tareaLabel = `${p.tareaNombre} (${inicioFormatted} - ${finFormatted})`;
+
+      dataTable.addRow([
+        filaLabel,
+        tareaLabel,
+        p.inicio,
+        p.fin,
+        `fill-color: ${color}`, // Estilo de la barra
+      ]);
     });
 
-    // 3) Opciones: desactivar agrupamiento y colorear por fila
     const height = this.timelineContainer.nativeElement.clientHeight || 300;
     const options = {
+      backgroundColor: "#f5f5f5",
       timeline: {
         showRowLabels: true,
-        groupByRowLabel: false, // ← no agrupa filas con misma etiqueta
-        colorByRowLabel: true,
+        groupByRowLabel: false,
+        colorByRowLabel: false, // Ya coloreamos manualmente
+      },
+      hAxis: {
+        gridlines: { color: "#ddd" },
       },
       height,
     };
 
-    // 4) Dibuja
-    this.chart = new google.visualization.Timeline(container as HTMLElement);
+    this.chart = new google.visualization.Timeline(container);
     this.chart.draw(dataTable, options);
   }
+
+  // Método para formatear fechas
+  private formatDate(date: Date): string {
+    const day = date.getDate().toString().padStart(2, "0");
+    const month = (date.getMonth() + 1).toString().padStart(2, "0");
+    const year = date.getFullYear().toString().slice(-2); // Últimos 2 dígitos
+    return `${day}/${month}/${year}`;
+  }
+
+  // Agregar el método para manejar la selección
+  onTallerSelected(event: any) {
+    this.selectedTaller = event.item;
+    this.tallerId = this.selectedTaller?.id;
+    console.log("Taller seleccionado:", this.selectedTaller);
+  }
+
+  // Agrega esta importación si no la tienes
+
+  searchTaller = (text$: Observable<string>): Observable<Taller[]> =>
+    text$.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      tap(() => (this.searching = true)),
+      switchMap((term) =>
+        this.tallerService.search(term).pipe(
+          map((pkg) => pkg.data as Taller[]), // Conversión explícita aquí
+          catchError(() => {
+            this.searchFailed = true;
+            return of([]); // Si ocurre un error, devolvemos una lista vacía
+          })
+        )
+      ),
+      tap(() => (this.searching = false))
+    );
+
+  // Formateadores para el Typeahead
+  resultFormatTaller = (value: any) => value.nombre;
+  inputFormatTaller = (value: any) => (value ? value.nombre : null);
 }

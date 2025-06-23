@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { map, Observable } from "rxjs";
+import { map, Observable, of } from "rxjs";
 import { DataPackage } from "../data-package";
 import { Taller } from "./talleres";
 
@@ -20,9 +20,18 @@ export class TalleresService {
   }
 
   search(term: string): Observable<DataPackage> {
-    return this.http.get<DataPackage>(`${this.talleresUrl}/search/${term}`);
-  }
+    // AGREGAMOS ESTA VALIDACIÓN
+    if (!term || term.trim().length < 2) {
+      // Si el término está vacío o es muy corto, retornamos un resultado vacío
+      return of({ status: 200, message: "OK", data: [] } as DataPackage);
+    }
 
+    // Limpiamos el término y lo encodificamos por si tiene caracteres especiales
+    const cleanTerm = encodeURIComponent(term.trim());
+    return this.http.get<DataPackage>(
+      `${this.talleresUrl}/search/${cleanTerm}`
+    );
+  }
   get(id: number): Observable<DataPackage> {
     return this.http.get<DataPackage>(`${this.talleresUrl}/id/${id}`);
   }

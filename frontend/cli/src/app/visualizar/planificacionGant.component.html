@@ -5,8 +5,10 @@
     </label>
   </div>
   <div class="col-auto">
-    <label>Taller ID:
-      <input type="number" class="form-control" [(ngModel)]="tallerId" placeholder="e.g. 5" />
+    <label>Taller:
+      <input type="text" class="form-control" [(ngModel)]="selectedTaller" [ngbTypeahead]="searchTaller"
+        [resultFormatter]="resultFormatTaller" [inputFormatter]="inputFormatTaller" [editable]="false"
+        placeholder="Buscar taller..." (selectItem)="onTallerSelected($event)" />
     </label>
   </div>
   <div class="col-auto d-flex align-items-end">
