@@ -10,8 +10,8 @@ import { ProductosComponent } from "./productos/productos.component";
 import { ProductosDetailComponent } from "./productos/productos-detail.component";
 import { PedidosComponent } from "./pedidos/pedidos.component";
 import { PedidosDetailComponent } from "./pedidos/pedidos-detail.component";
-import { VisualizarPlanificacionComponent } from "./visualizar/visualizarPlanificacion.component";
 import { ReplanificacionComponent } from "./rePlanificacion/replanificacion.component";
+import { PlanificacionGanttComponent } from "./visualizar/planificacionGant.component";
 
 let pageTitle: string = "MRP Lite -";
 
@@ -53,14 +53,19 @@ export const routes: Routes = [
     title: `${pageTitle} Pedido`,
   },
   //visualizar
+  // {
+  //   path: "planificacion",
+  //   component: VisualizarPlanificacionComponent,
+  //   title: "MRP Lite - Planificación Gantt",
+  // },
+  // {
+  //   path: "visualizar",
+  //   component: VisualizarPlanificacionComponent,
+  //   title: "MRP Lite – Visualizar Gantt",
+  // },
   {
-    path: "planificacion",
-    component: VisualizarPlanificacionComponent,
-    title: "MRP Lite - Planificación Gantt",
-  },
-  {
-    path: "visualizar",
-    component: VisualizarPlanificacionComponent,
-    title: "MRP Lite – Visualizar Gantt",
+    path: "gantt",
+    component: PlanificacionGanttComponent,
+    title: "MRP Lite – Gantt Planificaciones",
   },
 ];

@@ -1,93 +1,120 @@
-import { Planificacion } from "./planificacion";
-
 import {
   Component,
-  Input,
-  OnChanges,
-  SimpleChanges,
+  OnInit,
   AfterViewInit,
-  ViewChild,
   ElementRef,
+  ViewChild,
 } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import {
+  PlanificacionService,
+  PlanificacionRaw,
+} from "./planificacion.service";
 
+interface Planificacion {
+  equipoCodigo: string;
+  tareaNombre: string;
+  inicio: Date;
+  fin: Date;
+}
 declare const google: any;
-
 @Component({
-  selector: "app-gantt-chart",
-  template: `
-    <div #timelineContainer style="width: 100%; height: 400px;"></div>
-  `,
+  selector: "app-planificacion-gantt",
+  templateUrl: "./planificacionGant.component.html",
+  styleUrls: ["./planificacionGant.css"],
+  standalone: true,
+  imports: [FormsModule],
 })
-export class PlanificacionGanttComponent implements OnChanges, AfterViewInit {
-  @Input() data: Planificacion[] = [];
+export class PlanificacionGanttComponent implements OnInit {
+  pedidoId?: number;
+  tallerId?: number;
+  planificaciones: Planificacion[] = [];
+
   @ViewChild("timelineContainer", { static: true })
   timelineContainer!: ElementRef<HTMLDivElement>;
 
   private chart: any;
 
-  ngAfterViewInit(): void {
-    // Cargamos el paquete timeline y luego dibujamos
-    google.charts.load("current", { packages: ["timeline"] });
-    google.charts.setOnLoadCallback(() => this.drawChart());
-  }
+  constructor(private svc: PlanificacionService) {}
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes["data"] && !changes["data"].firstChange) {
-      this.drawChart();
-    }
+  ngOnInit() {
+    // ya no cargamos aquí
   }
-
-  private drawChart(): void {
-    // 1) Asegúrate de que this.data sea realmente un arreglo
-    if (!Array.isArray(this.data) || this.data.length === 0) {
-      // nada que dibujar, salimos
+  cargarPlanificaciones() {
+    console.log(
+      ">> cargarPlanificaciones() llamado con",
+      this.pedidoId,
+      this.tallerId
+    );
+    if (!this.pedidoId || !this.tallerId) {
+      alert("Debe indicar Pedido ID y Taller ID");
       return;
     }
 
-    if (!this.timelineContainer?.nativeElement) return;
+    this.svc.getPlanificaciones(this.pedidoId, this.tallerId).subscribe({
+      next: (pkg) => {
+        // 1) No chequeamos pkg.success, confiamos en el 200 HTTP
+        console.log("Datos recibidos:", pkg);
 
-    const container = this.timelineContainer.nativeElement;
+        // 2) Guardamos y dibujamos
+        this.planificaciones = pkg.data.map((p) => ({
+          equipoCodigo: p.equipo.codigo,
+          tareaNombre: p.tarea.nombre,
+          inicio: new Date(p.inicio),
+          fin: new Date(p.fin),
+        }));
+        console.log(
+          "Planificaciones cargadas, filas=",
+          this.planificaciones.length
+        );
+
+        // 3) Cargamos y dibujamos en Charts
+        google.charts.load("current", { packages: ["timeline"] });
+        google.charts.setOnLoadCallback(() => {
+          console.log("Google Charts listo, vamos a dibujar…");
+          setTimeout(() => this.drawChart(), 0);
+        });
+      },
+      error: (err) => {
+        console.error("Error HTTP al obtener planificaciones", err);
+        alert("Error al obtener planificaciones");
+      },
+    });
+  }
+  private drawChart() {
+    if (!this.planificaciones.length) return;
+
+    const container =
+      this.timelineContainer.nativeElement.querySelector("#timeline");
+    if (!container) return;
+
+    // 1) Prepara la DataTable
     const dataTable = new google.visualization.DataTable();
-
-    dataTable.addColumn({ type: "string", id: "Equipo" });
+    dataTable.addColumn({ type: "string", id: "Fila" }); // etiqueta de fila única
     dataTable.addColumn({ type: "string", id: "Tarea" });
     dataTable.addColumn({ type: "date", id: "Inicio" });
     dataTable.addColumn({ type: "date", id: "Fin" });
 
-    // this.data.forEach((p) =>
-    //   dataTable.addRow([
-    //     p.equipo.codigo,
-    //     p.tarea.nombre,
-    //     new Date(p.inicio),
-    //     new Date(p.fin),
-    //   ])
-    // );
-    // por esto:
-    this.data.forEach((p) => {
-      // extraemos solo la parte YYYY-MM-DD
-      const [y1, m1, d1] = p.inicio.substring(0, 10).split("-").map(Number);
-      const [y2, m2, d2] = p.fin.substring(0, 10).split("-").map(Number);
-
-      // construimos fechas locales
-      const inicioLocal = new Date(y1, m1 - 1, d1);
-      const finLocal = new Date(y2, m2 - 1, d2);
-
-      dataTable.addRow([
-        p.equipo.codigo,
-        p.tarea.nombre,
-        inicioLocal,
-        finLocal,
-      ]);
+    // 2) Añade cada planificación en su propia fila
+    this.planificaciones.forEach((p, idx) => {
+      // Creamos un label único por fila (puede ser 'EQ1#0', 'EQ1#1', etc)
+      const filaLabel = `${p.equipoCodigo}#${idx + 1}`;
+      dataTable.addRow([filaLabel, p.tareaNombre, p.inicio, p.fin]);
     });
 
+    // 3) Opciones: desactivar agrupamiento y colorear por fila
+    const height = this.timelineContainer.nativeElement.clientHeight || 300;
     const options = {
-      timeline: { showRowLabels: true, colorByRowLabel: true },
-      height: container.clientHeight,
+      timeline: {
+        showRowLabels: true,
+        groupByRowLabel: false, // ← no agrupa filas con misma etiqueta
+        colorByRowLabel: true,
+      },
+      height,
     };
 
-    if (!this.chart) {
-      this.chart = new google.visualization.Timeline(container);
-    }
+    // 4) Dibuja
+    this.chart = new google.visualization.Timeline(container as HTMLElement);
     this.chart.draw(dataTable, options);
   }
 }

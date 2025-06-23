@@ -1,0 +1,11 @@
+/* planificacion-gantt.component.css */
+#timelineContainer {
+  width: 100%;
+  height: 400px;      /* fuerza 400px de alto */
+  position: relative;
+}
+
+#timeline {
+  width: 100%;
+  height: 100%;
+}

@@ -1,26 +1,36 @@
 import { Injectable } from "@angular/core";
-import { Observable, of } from "rxjs";
-import { Planificacion } from "./planificacion";
 import { HttpClient } from "@angular/common/http";
+import { Observable } from "rxjs";
+
+export interface PlanificacionRaw {
+  id: number;
+  inicio: string; // ISO timestamp
+  fin: string; // ISO timestamp
+  equipo: { codigo: string };
+  tarea: { nombre: string };
+}
+
+export interface DataPackage<T = any> {
+  data: T;
+  message: string;
+  success: boolean;
+}
 
 @Injectable({ providedIn: "root" })
 export class PlanificacionService {
-  private apiUrl = "http://localhost:8080/planificacion";
+  private baseUrl = "rest/planificacion";
 
   constructor(private http: HttpClient) {}
 
-  // Obtiene todas las planificaciones
-  getPlanificaciones(): Observable<Planificacion[]> {
-    return this.http.get<Planificacion[]>(this.apiUrl);
-  }
-
-  // Ejemplo para obtener planificaciones filtradas por pedido y taller
-  getPlanificacionesPorPedidoYTaller(
+  /**
+   * GET /rest/planificacion/pedido/{pedidoId}/taller/{tallerId}
+   */
+  getPlanificaciones(
     pedidoId: number,
     tallerId: number
-  ): Observable<Planificacion[]> {
-    return this.http.get<Planificacion[]>(
-      `${this.apiUrl}/pedido/${pedidoId}/taller/${tallerId}`
+  ): Observable<DataPackage<PlanificacionRaw[]>> {
+    return this.http.get<DataPackage<PlanificacionRaw[]>>(
+      `${this.baseUrl}/pedido/${pedidoId}/taller/${tallerId}`
     );
   }
 }
