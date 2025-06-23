@@ -87,7 +87,7 @@ export class TalleresDetailComponent {
   save() {
     this.tallerService.save(this.taller).subscribe((dataPackage) => {
       this.taller = <Taller>dataPackage.data;
-      this.goBack();
+      window.location.reload();
     });
   }
   saveEquipo() {
