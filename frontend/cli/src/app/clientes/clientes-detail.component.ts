@@ -28,7 +28,7 @@ export class ClientesDetailComponent {
   save(): void {
     this.clienteService.save(this.cliente).subscribe((dataPackage) => {
       this.cliente = <Cliente>dataPackage.data;
-      this.goBack();
+      window.location.reload();
     });
   }
 

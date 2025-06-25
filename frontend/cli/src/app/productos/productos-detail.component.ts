@@ -92,7 +92,7 @@ export class ProductosDetailComponent {
   save() {
     this.productoService.save(this.producto).subscribe((dataPackage) => {
       this.producto = <Producto>dataPackage.data;
-      this.goBack();
+      window.location.reload();
     });
   }
   saveTarea() {

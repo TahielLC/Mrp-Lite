@@ -99,64 +99,60 @@ export class PlanificacionGanttComponent implements OnInit {
     });
   }
 
-  private drawChart() {
+  private drawChart(): void {
     if (!this.planificaciones.length) return;
     const container =
       this.timelineContainer.nativeElement.querySelector("#timeline");
     if (!container) return;
 
+    // 1) Creamos la DataTable sólo con fila, etiqueta, inicio y fin
     const dataTable = new google.visualization.DataTable();
-    dataTable.addColumn({ type: "string", id: "Fila" }); // fila
-    dataTable.addColumn({ type: "string", id: "Tarea" }); // etiqueta
-    dataTable.addColumn({ type: "date", id: "Inicio" }); // inicio
-    dataTable.addColumn({ type: "date", id: "Fin" }); // fin
-    dataTable.addColumn({ type: "string", role: "style" }); // style (color)
+    dataTable.addColumn({ type: "string", id: "Equipo" });
+    dataTable.addColumn({ type: "string", id: "Tarea" });
+    dataTable.addColumn({ type: "date", id: "Inicio" });
+    dataTable.addColumn({ type: "date", id: "Fin" });
 
-    // Rellenamos filas
-    this.planificaciones.forEach((p, idx) => {
-      const filaLabel = `${p.equipoCodigo}#${idx + 1}`;
-      const color = "#4285F4"; // Color sólido para la barra
+    // 2) Llenamos una fila por planificación, pero todas con el mismo "Equipo"
+    this.planificaciones.forEach((p) => {
+      const inicio = new Date(p.inicio);
+      const fin = new Date(p.fin);
 
-      // Formateamos las fechas a dd/MM/aa
-      const inicioFormatted = this.formatDate(p.inicio);
-      const finFormatted = this.formatDate(p.fin);
+      // opcional: formatear fechas para incluirlas en la etiqueta
+      const inicioFmt = this.formatDate(inicio);
+      const finFmt = this.formatDate(fin);
+      const tareaLabel = `${p.tareaNombre} (${inicioFmt} – ${finFmt})`;
 
-      // Concatenamos la tarea con las fechas
-      const tareaLabel = `${p.tareaNombre} (${inicioFormatted} - ${finFormatted})`;
-
-      dataTable.addRow([
-        filaLabel,
-        tareaLabel,
-        p.inicio,
-        p.fin,
-        `fill-color: ${color}`, // Estilo de la barra
-      ]);
+      dataTable.addRow([p.equipoCodigo, tareaLabel, inicio, fin]);
     });
 
-    const height = this.timelineContainer.nativeElement.clientHeight || 300;
+    // 3) Configuramos el Timeline para agrupar por fila (Equipo)
     const options = {
       backgroundColor: "#f5f5f5",
       timeline: {
         showRowLabels: true,
-        groupByRowLabel: false,
-        colorByRowLabel: false, // Ya coloreamos manualmente
+        groupByRowLabel: true,
+        colorByRowLabel: true,
       },
       hAxis: {
         gridlines: { color: "#ddd" },
+        format: "HH:mm",
       },
-      height,
+      height: container.clientHeight || 300,
     };
 
-    this.chart = new google.visualization.Timeline(container);
+    // 4) Dibujamos
+    if (!this.chart) {
+      this.chart = new google.visualization.Timeline(container);
+    }
     this.chart.draw(dataTable, options);
   }
 
-  // Método para formatear fechas
-  private formatDate(date: Date): string {
-    const day = date.getDate().toString().padStart(2, "0");
-    const month = (date.getMonth() + 1).toString().padStart(2, "0");
-    const year = date.getFullYear().toString().slice(-2); // Últimos 2 dígitos
-    return `${day}/${month}/${year}`;
+  // helper para formatDate a dd/MM/yy
+  private formatDate(d: Date): string {
+    const DD = d.getDate().toString().padStart(2, "0");
+    const MM = (d.getMonth() + 1).toString().padStart(2, "0");
+    const YY = d.getFullYear().toString().slice(-2);
+    return `${DD}/${MM}/${YY}`;
   }
 
   // Agregar el método para manejar la selección
